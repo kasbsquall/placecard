@@ -1,0 +1,114 @@
+import { v } from "convex/values";
+import { internal } from "./_generated/api";
+import { internalMutation, mutation, query } from "./_generated/server";
+import { SAMPLE_DISHES, SAMPLE_GUESTS } from "./lib/sample";
+import { answerDish, checkKey, clean, DAY, dinnerByHost, dishesOf, guestsOf, LIMITS } from "./lib/table";
+import { limits } from "./limits";
+
+const keys = { hostKey: v.string(), inviteKey: v.string() };
+
+/** Starts an empty table. It clears itself a week later. */
+export const create = mutation({
+  args: { ...keys, title: v.string(), when: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await limits.limit(ctx, "newDinner", { throws: true });
+    await ctx.db.insert("dinners", {
+      hostKey: checkKey(args.hostKey),
+      inviteKey: checkKey(args.inviteKey),
+      title: clean(args.title, LIMITS.name, "a name for the dinner"),
+      when: args.when.trim().slice(0, 40),
+      sample: false,
+      expiresAt: Date.now() + 7 * DAY,
+    });
+    return null;
+  },
+});
+
+/** Lays a private copy of the sample dinner, so two visitors never change each other's table. */
+export const createSample = mutation({
+  args: { ...keys, guestKey: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    await limits.limit(ctx, "newDinner", { throws: true });
+    const dinnerId = await ctx.db.insert("dinners", {
+      hostKey: checkKey(args.hostKey),
+      inviteKey: checkKey(args.inviteKey),
+      title: "Saturday dinner",
+      when: "7:30 PM",
+      sample: true,
+      expiresAt: Date.now() + DAY,
+    });
+    for (const [seat, guest] of SAMPLE_GUESTS.entries()) {
+      // The first guest gets the visitor's own key, so their card can open beside the table.
+      const guestKey = seat === 0 ? checkKey(args.guestKey) : crypto.randomUUID();
+      await ctx.db.insert("guests", { dinnerId, guestKey, ...guest });
+    }
+    for (const { ingredients, ...dish } of SAMPLE_DISHES) {
+      const dishId = await ctx.db.insert("dishes", { dinnerId, ...dish, version: 1, waitingOn: [] });
+      for (const ingredient of ingredients) await ctx.db.insert("ingredients", { dinnerId, dishId, ...ingredient });
+      await answerDish(ctx, dishId);
+    }
+    return null;
+  },
+});
+
+/** The whole table, live. Only the host's link opens it; guest links are never sent back. */
+export const table = query({
+  args: { hostKey: v.string() },
+  handler: async (ctx, { hostKey }) => {
+    const dinner = await dinnerByHost(ctx, hostKey);
+    if (!dinner) return null;
+    const [guests, dishes, answers, ingredients] = await Promise.all([
+      guestsOf(ctx, dinner._id),
+      dishesOf(ctx, dinner._id),
+      ctx.db.query("answers").withIndex("by_dinnerId", (q) => q.eq("dinnerId", dinner._id)).take(LIMITS.guests * LIMITS.dishes),
+      ctx.db.query("ingredients").withIndex("by_dinnerId", (q) => q.eq("dinnerId", dinner._id)).take(LIMITS.dishes * LIMITS.ingredients),
+    ]);
+    return {
+      title: dinner.title,
+      when: dinner.when,
+      sample: dinner.sample,
+      inviteKey: dinner.inviteKey,
+      guests: guests.map(({ _id, name, avoids }) => ({ id: _id, name, avoids })),
+      dishes: dishes.map((dish) => ({
+        id: dish._id,
+        name: dish.name,
+        art: dish.art,
+        onHold: dish.waitingOn.length > 0,
+        waitingOn: dish.waitingOn,
+        lastSwap: dish.lastSwap ?? null,
+        ingredients: ingredients
+          .filter((i) => i.dishId === dish._id)
+          .map(({ _id, name, text, previousText }) => ({ id: _id, name, text: text ?? null, previousText: previousText ?? null })),
+        answers: answers
+          .filter((a) => a.dishId === dish._id)
+          .map((a) => ({
+            guestId: a.guestId,
+            expired: a.version !== dish.version,
+            status: a.status,
+            hits: a.hits,
+            unread: a.unread,
+          })),
+      })),
+    };
+  },
+});
+
+/** Clears finished dinners a few at a time, then runs again while any are left. */
+export const clearFinished = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const done = await ctx.db.query("dinners").withIndex("by_expiresAt", (q) => q.lt("expiresAt", Date.now())).take(5);
+    for (const { _id } of done) {
+      for (const table of ["answers", "ingredients", "dishes", "guests"] as const) {
+        const rows = await ctx.db.query(table).withIndex("by_dinnerId", (q) => q.eq("dinnerId", _id)).take(500);
+        for (const row of rows) await ctx.db.delete(table, row._id);
+      }
+      await ctx.db.delete("dinners", _id);
+    }
+    if (done.length > 0) await ctx.scheduler.runAfter(0, internal.dinners.clearFinished, {});
+    return null;
+  },
+});

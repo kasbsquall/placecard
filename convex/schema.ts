@@ -1,0 +1,76 @@
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+
+/** The exact words on a label (or in an ingredient's name) that made us flag it. */
+export const hit = v.object({
+  avoid: v.string(),
+  quote: v.string(),
+  start: v.number(),
+  end: v.number(),
+  source: v.union(v.literal("label"), v.literal("name")),
+  ingredientId: v.id("ingredients"),
+  ingredient: v.string(),
+});
+
+/** There is no "safe". The best an answer can be is "not_found": not found in what we read. */
+export const status = v.union(v.literal("found"), v.literal("not_found"), v.literal("unread"));
+
+export default defineSchema({
+  dinners: defineTable({
+    title: v.string(),
+    when: v.string(),
+    // Links are the only keys: whoever holds the host link runs the table.
+    hostKey: v.string(),
+    inviteKey: v.string(),
+    sample: v.boolean(),
+    expiresAt: v.number(),
+  })
+    .index("by_hostKey", ["hostKey"])
+    .index("by_inviteKey", ["inviteKey"])
+    .index("by_expiresAt", ["expiresAt"]),
+
+  guests: defineTable({
+    dinnerId: v.id("dinners"),
+    guestKey: v.string(),
+    name: v.string(),
+    avoids: v.array(v.string()),
+  })
+    .index("by_dinnerId", ["dinnerId"])
+    .index("by_guestKey", ["guestKey"]),
+
+  dishes: defineTable({
+    dinnerId: v.id("dinners"),
+    name: v.string(),
+    art: v.string(),
+    // Goes up on every ingredient change. An answer counts only while its version matches.
+    version: v.number(),
+    // Swapped ingredients whose new label nobody has read yet. Not empty means on hold.
+    waitingOn: v.array(v.id("ingredients")),
+    lastSwap: v.optional(v.object({ from: v.string(), to: v.string(), at: v.number() })),
+  }).index("by_dinnerId", ["dinnerId"]),
+
+  ingredients: defineTable({
+    dinnerId: v.id("dinners"),
+    dishId: v.id("dishes"),
+    name: v.string(),
+    // What was read, word for word. Missing means unread.
+    text: v.optional(v.string()),
+    // What the label said before the last swap, for the before and after.
+    previousText: v.optional(v.string()),
+  })
+    .index("by_dishId", ["dishId"])
+    .index("by_dinnerId", ["dinnerId"]),
+
+  answers: defineTable({
+    dinnerId: v.id("dinners"),
+    dishId: v.id("dishes"),
+    guestId: v.id("guests"),
+    version: v.number(),
+    status,
+    hits: v.array(hit),
+    unread: v.array(v.string()),
+  })
+    .index("by_dinnerId", ["dinnerId"])
+    .index("by_dishId_and_guestId", ["dishId", "guestId"])
+    .index("by_guestId", ["guestId"]),
+});

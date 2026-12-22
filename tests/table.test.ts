@@ -1,0 +1,108 @@
+import rateLimiter from "@convex-dev/rate-limiter/test";
+import { convexTest } from "convex-test";
+import { describe, expect, test } from "vitest";
+import { api, internal } from "../convex/_generated/api";
+import schema from "../convex/schema";
+
+const modules = import.meta.glob("../convex/**/*.ts");
+const key = (n: number) => `${n}`.padStart(8, "0") + "-0000-4000-8000-000000000000";
+
+async function sample(n = 1) {
+  const t = convexTest(schema, modules);
+  rateLimiter.register(t);
+  const k = { hostKey: key(n), inviteKey: key(n + 1), guestKey: key(n + 2) };
+  await t.mutation(api.dinners.createSample, k);
+  const table = async () => (await t.query(api.dinners.table, { hostKey: k.hostKey }))!;
+  const dish = async (name: string) => (await table()).dishes.find((d) => d.name === name)!;
+  const card = async () => (await t.query(api.guests.card, { guestKey: k.guestKey }))!;
+  return { t, k, table, dish, card };
+}
+
+describe("a swap", () => {
+  test("expires every answer for that dish and no other", async () => {
+    const { t, k, table } = await sample();
+    await t.mutation(api.dishes.say, { hostKey: k.hostKey, sentence: "I swapped the breadcrumbs" });
+    for (const d of (await table()).dishes) {
+      expect(d.answers).toHaveLength(5);
+      expect(d.answers.every((a) => a.expired === (d.name === "Green beans"))).toBe(true);
+      expect(d.onHold).toBe(d.name === "Green beans");
+    }
+  });
+
+  test("new answers come only with the new label, and quote it", async () => {
+    const { t, k, dish, card } = await sample();
+    const before = (await card()).dishes.find((d) => d.name === "Green beans")!;
+    expect(before.answer).toMatchObject({ expired: false, status: "not_found" });
+    await t.mutation(api.dishes.say, { hostKey: k.hostKey, sentence: "I swapped the breadcrumbs for Harvest crumbs" });
+    expect((await card()).dishes.find((d) => d.name === "Green beans")!.answer?.expired).toBe(true);
+    const crumbs = (await dish("Green beans")).ingredients.find((i) => i.name === "Harvest crumbs")!;
+    expect(crumbs).toMatchObject({ text: null, previousText: "wheat flour, water, yeast, salt" });
+    await t.mutation(api.dishes.readLabel, {
+      hostKey: k.hostKey, ingredientId: crumbs.id, text: "enriched wheat flour, sesame seeds, whey (milk), salt",
+    });
+    const after = (await card()).dishes.find((d) => d.name === "Green beans")!.answer!;
+    expect(after).toMatchObject({ expired: false, status: "found" });
+    expect(after.hits.map((h) => h.quote)).toEqual(["sesame seeds", "whey (milk)"]);
+  });
+
+  test("two swaps in one dish need both labels", async () => {
+    const { t, k, dish } = await sample();
+    const [a, b] = (await dish("Caesar salad")).ingredients;
+    for (const i of [a, b]) await t.mutation(api.dishes.swap, { hostKey: k.hostKey, ingredientId: i.id, product: "New one" });
+    await t.mutation(api.dishes.readLabel, { hostKey: k.hostKey, ingredientId: a.id, text: "oil, water" });
+    expect((await dish("Caesar salad")).answers.every((x) => x.expired)).toBe(true);
+    await t.mutation(api.dishes.readLabel, { hostKey: k.hostKey, ingredientId: b.id, text: "rice, salt" });
+    expect((await dish("Caesar salad")).answers.every((x) => !x.expired)).toBe(true);
+  });
+
+  test("changing what you avoid can't bring an expired answer back", async () => {
+    const { t, k, card } = await sample();
+    await t.mutation(api.dishes.say, { hostKey: k.hostKey, sentence: "I changed the breadcrumbs" });
+    await t.mutation(api.guests.setAvoids, { guestKey: k.guestKey, avoids: ["soy"] });
+    expect((await card()).dishes.find((d) => d.name === "Green beans")!.answer?.expired).toBe(true);
+  });
+});
+
+describe("links", () => {
+  test("one table's link can't touch another's", async () => {
+    const { t, k, dish } = await sample();
+    const other = { hostKey: key(10), inviteKey: key(11), guestKey: key(12) };
+    await t.mutation(api.dinners.createSample, other);
+    const mine = (await dish("Green beans")).ingredients[0];
+    await expect(t.mutation(api.dishes.swap, { hostKey: other.hostKey, ingredientId: mine.id, product: "x" })).rejects.toThrow("isn't on this table");
+    await expect(t.mutation(api.dishes.readLabel, { hostKey: other.hostKey, ingredientId: mine.id, text: "x" })).rejects.toThrow("isn't on this table");
+    expect(await t.query(api.dinners.table, { hostKey: k.guestKey })).toBeNull();
+  });
+  test("neither view gives away a guest's key, and a card names no other guest", async () => {
+    const { k, table, card } = await sample();
+    expect(JSON.stringify(await table())).not.toContain(k.guestKey);
+    for (const name of ["Theo", "Priya", "Sam", "Jo"]) expect(JSON.stringify(await card())).not.toContain(name);
+  });
+  test("short keys are refused", async () => {
+    const { t } = await sample();
+    await expect(t.mutation(api.dinners.create, { hostKey: "1234", inviteKey: key(4), title: "x", when: "" })).rejects.toThrow("isn't valid");
+  });
+});
+
+test("a new guest is answered for every dish, and a dish on hold gives them none", async () => {
+  const { t, k } = await sample();
+  await t.mutation(api.dishes.say, { hostKey: k.hostKey, sentence: "I changed the breadcrumbs" });
+  await t.mutation(api.guests.join, { inviteKey: k.inviteKey, guestKey: key(5), name: "Ana", avoids: ["Fish", "fish "] });
+  const card = (await t.query(api.guests.card, { guestKey: key(5) }))!;
+  expect(card.avoids).toEqual(["fish"]);
+  expect(card.dishes.find((d) => d.name === "Green beans")!.answer).toBeNull();
+  expect(card.dishes.filter((d) => d.answer)).toHaveLength(4);
+});
+
+test("finished dinners are cleared with everything on them", async () => {
+  const { t } = await sample();
+  await t.run(async (ctx) => {
+    for (const d of await ctx.db.query("dinners").take(5)) await ctx.db.patch("dinners", d._id, { expiresAt: 1 });
+  });
+  await t.mutation(internal.dinners.clearFinished, {});
+  await t.run(async (ctx) => {
+    for (const table of ["dinners", "guests", "dishes", "ingredients", "answers"] as const) {
+      expect(await ctx.db.query(table).first()).toBeNull();
+    }
+  });
+});
