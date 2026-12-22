@@ -12,7 +12,7 @@
   "dependencies": {
     "@convex-dev/rate-limiter": "^0.5.0",
     "@convex-dev/static-hosting": "^0.2.2",
-    "@fontsource-variable/commissioner": "^5.3.1",
+    "@fontsource-variable/albert-sans": "^5.3.1",
     "@fontsource-variable/petrona": "^5.3.1",
     "@phosphor-icons/react": "^2.1.10",
     "convex": "^1.52.0",

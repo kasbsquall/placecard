@@ -1,0 +1,25 @@
+import { CheckIcon } from "@phosphor-icons/react";
+import { MAJOR } from "../../convex/lib/reading";
+import type { Avoiding } from "../lib/avoids";
+
+export function AvoidPicker({ value, onChange }: { value: Avoiding; onChange: (v: Avoiding) => void }) {
+  const toggle = (a: string) =>
+    onChange({ ...value, picked: value.picked.includes(a) ? value.picked.filter((p) => p !== a) : [...value.picked, a] });
+  return (
+    <>
+      <fieldset className="avoids">
+        <legend>What can't you eat?</legend>
+        {MAJOR.map((a) => (
+          <label key={a}>
+            <input type="checkbox" checked={value.picked.includes(a)} onChange={() => toggle(a)} />
+            <span>{value.picked.includes(a) && <CheckIcon weight="light" size={18} aria-hidden />}{a}</span>
+          </label>
+        ))}
+      </fieldset>
+      <label className="field">Anything else, separated by commas
+        <input value={value.other} onChange={(e) => onChange({ ...value, other: e.target.value })} maxLength={200} placeholder="mushrooms, kiwi" />
+      </label>
+      <p className="hint">For these we look for the word itself, so “kiwi” won't catch another name for it.</p>
+    </>
+  );
+}
