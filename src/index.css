@@ -65,10 +65,11 @@ textarea { resize: vertical; }
 
 /* The table */
 .table-page { display: grid; grid-template: auto 1fr / minmax(0, 1fr) clamp(20rem, 25vw, 24rem); column-gap: clamp(1rem, 2.5vw, 2.5rem); padding: 1.1rem clamp(1rem, 2.4vw, 2.25rem) 2rem; }
+.table-page::after, .phone::after { content: ""; position: absolute; inset: 0 0 auto; height: 9rem; z-index: -1; pointer-events: none; background: linear-gradient(oklch(0.2 0.03 122 / 0.8), oklch(0.2 0.03 122 / 0.55) 60%, transparent); }
 .top { grid-column: 1 / -1; display: flex; align-items: center; gap: 1.5rem; color: var(--paper); }
 .top p { flex: 1; }
 .made-up { margin-left: 1rem; font-size: 0.875rem; color: oklch(0.87 0.03 95); }
-.setting { display: flex; flex-direction: column; gap: 1.75rem; padding-top: 1rem; }
+.setting { align-self: start; min-height: calc(100dvh - 6.7rem); display: flex; flex-direction: column; gap: 1.1rem; padding-top: 1rem; }
 
 .seats { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem clamp(0.75rem, 2vw, 1.75rem); }
 .seats li { animation: settle 260ms var(--out) both; animation-delay: calc(var(--i) * 30ms); }
@@ -84,7 +85,7 @@ textarea { resize: vertical; }
 
 .dishes { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 0.75rem clamp(0.75rem, 2vw, 2rem); align-items: center; align-content: center; justify-items: center; }
 .dish { position: relative; width: min(100%, 19rem); border: 0; padding: 0 0 1.4rem; background: none; animation: settle 260ms var(--out) both; animation-delay: calc(120ms + var(--i) * 45ms); }
-.dish-plate { display: grid; grid-template: 100% / 100%; place-items: center; height: clamp(11rem, 27vh, 17.5rem); transition: scale 200ms var(--out); }
+.dish-plate { display: grid; grid-template: 100% / 100%; place-items: center; height: clamp(10rem, 24.5vh, 17.5rem); transition: scale 200ms var(--out); }
 .dish:hover .dish-plate { scale: 1.025; }
 .dish-plate > img { grid-area: 1 / 1; width: 100%; height: 100%; min-width: 0; object-fit: contain; filter: drop-shadow(0 14px 12px oklch(0.15 0.03 110 / 0.55)); }
 .dish-plate > .dish-lid { height: 104%; }
@@ -95,15 +96,23 @@ textarea { resize: vertical; }
 .tag-found .tag-line { color: var(--ink); font-weight: 600; }
 .tag-expired .tag-line { color: var(--paprika); font-weight: 600; }
 
-.note { grid-column: 2; width: min(100%, 22rem); display: grid; justify-items: center; gap: 0.8rem; border-radius: var(--radius); padding: 1.6rem 1.5rem 1.4rem; background: var(--paper); box-shadow: var(--cast); text-align: center; animation: settle 260ms var(--out) both; }
+.note { grid-column: 2; min-height: 18.5rem; align-content: center; width: min(100%, 22rem); display: grid; justify-items: center; gap: 0.8rem; border-radius: var(--radius); padding: 1.6rem 1.5rem 1.4rem; background: var(--paper); box-shadow: var(--cast); text-align: center; animation: settle 260ms var(--out) both; }
 .note form { display: grid; justify-items: center; gap: 0.8rem; width: 100%; }
 .note h1 { font-size: clamp(1.5rem, 1.1rem + 1vw, 2rem); }
 .note input { text-align: center; }
 .note-expired h1 { font-size: clamp(1.75rem, 1.2rem + 1.4vw, 2.375rem); }
 .note-count { font: 500 1.375rem/1.2 var(--serif); color: var(--paprika); }
 .note-small { color: var(--ink-soft); }
+.note h1:focus { outline: none; }
+.note-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.25rem; }
+.to-card { display: none; }
+.confirm { display: inline-flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.filter { text-align: center; color: var(--paper); }
+.filter .text-button { color: inherit; }
+.linen-error { align-self: center; border-radius: var(--radius); padding: 0.5rem 1rem; background: var(--paper); color: var(--paprika); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .choices { display: grid; gap: 0.5rem; width: 100%; }
-.choice { width: 100%; border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem; background: oklch(0.975 0.013 88); }
+.choice { display: flex; align-items: center; gap: 0.6rem; text-align: left; cursor: pointer; border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem; background: oklch(0.975 0.013 88); }
 .choice:hover { border-color: var(--green); }
 .table-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
 
@@ -115,7 +124,10 @@ textarea { resize: vertical; }
 .card > header { padding: 0.5rem 0 0.9rem; }
 .card header h1, .card header h2 { font-size: 2.25rem; }
 .card header p { color: var(--ink-soft); }
-.card li { padding: 0.8rem 0; border-top: 1px solid var(--line); }
+.card li { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); gap: 0.85rem; padding: 0.8rem 0; border-top: 1px solid var(--line); }
+.card li img { width: 3.5rem; height: 3.3rem; object-fit: contain; }
+.offline { display: flex; gap: 0.45rem; margin-bottom: 0.9rem; color: var(--paprika); font-weight: 560; }
+.offline svg { flex: none; }
 .card h3 { font-size: 1.1875rem; margin-bottom: 0.25rem; }
 .card footer { margin-top: 0.4rem; padding-top: 0.9rem; border-top: 1px solid var(--line); font-size: 0.875rem; color: var(--ink-soft); }
 .answer { display: grid; gap: 0.3rem; color: var(--ink-soft); }
@@ -144,6 +156,7 @@ textarea { resize: vertical; }
 .detail h3 { font-size: 1.1875rem; margin-bottom: 0.3rem; }
 .ingredients li { display: grid; grid-template-columns: auto 1fr auto; gap: 0.7rem; align-items: start; padding: 0.55rem 0; border-top: 1px solid var(--line); }
 .ingredients li > svg { margin-top: 0.15em; color: var(--ink-soft); }
+.ingredients .text-button { min-height: 2.75rem; margin-block: -0.6rem; }
 .ingredients strong { font-weight: 600; }
 .ingredients strong + span { display: block; color: var(--ink-soft); }
 .swap-form { display: grid; justify-items: start; gap: 0.6rem; margin-top: 0.7rem; }
@@ -160,8 +173,8 @@ input[type="checkbox"] { width: 1.15rem; height: 1.15rem; }
 .bag { display: grid; align-items: center; min-height: 23rem; border-radius: var(--radius); padding: 2rem clamp(1rem, 4vw, 3.25rem); background: url("/table/bag.webp") center / cover; }
 .bag-label { border-radius: 2px; padding: 1.4rem 1.5rem; background: oklch(0.965 0.012 85); box-shadow: 0 1px 2px oklch(0.3 0.05 60 / 0.4); font-size: clamp(1.125rem, 1rem + 0.7vw, 1.5rem); line-height: 2.1; }
 .bag-label textarea { border: 0; padding: 0.2rem 0; background: none; line-height: 1.6; }
-.bag-label mark { position: relative; background: none; color: inherit; font-weight: 600; white-space: nowrap; }
-.bag-label mark svg { position: absolute; inset: -0.18em -0.4em; width: calc(100% + 0.8em); height: calc(100% + 0.36em); overflow: visible; pointer-events: none; animation: ring 280ms var(--out) both; animation-delay: calc(180ms + var(--i) * 140ms); }
+.bag-label mark { position: relative; margin-inline: 0.2em; background: none; color: inherit; font-weight: 600; white-space: nowrap; }
+.bag-label mark svg { position: absolute; inset: -0.18em -0.25em; width: calc(100% + 0.5em); height: calc(100% + 0.36em); overflow: visible; pointer-events: none; animation: ring 280ms var(--out) both; animation-delay: calc(180ms + var(--i) * 140ms); }
 .bag-label mark path { fill: none; stroke: var(--paprika); stroke-width: 2.5; stroke-linecap: round; }
 .reading-side { display: grid; justify-items: start; gap: 1rem; }
 .before { color: var(--ink-soft); }
@@ -209,7 +222,8 @@ form.card .button { justify-self: start; }
 @media (max-width: 62rem) {
   .linen { background-attachment: scroll; }
   .table-page { grid-template: auto auto auto / minmax(0, 1fr); }
-  .setting { gap: 1.5rem; }
+  .setting { gap: 1.5rem; min-height: 0; }
+  .to-card { display: inline-flex; }
   .beside { padding-top: 2.25rem; justify-self: center; width: min(100%, 28rem); }
   .dish-plate { height: clamp(8rem, 30vw, 14rem); }
 }
@@ -221,7 +235,7 @@ form.card .button { justify-self: start; }
   .seats { flex-wrap: nowrap; justify-content: start; overflow-x: auto; margin: 0 -1rem; padding: 0.6rem 1rem 0.9rem; }
   .seats li { flex: none; }
   .dishes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 0.6rem; align-items: start; }
-  .note { grid-column: 1 / -1; order: -1; width: 100%; }
+  .note { min-height: 0; grid-column: 1 / -1; order: -1; width: 100%; }
   .dish { padding: 0; }
   .tag { position: relative; left: auto; translate: none; margin: -1.1rem auto 0; padding: 0.4rem 0.55rem; }
   .reading { grid-template-columns: 1fr; }

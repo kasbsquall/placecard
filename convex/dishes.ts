@@ -1,8 +1,15 @@
 import { ConvexError, v } from "convex/values";
-import { mutation } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
+import { mutation, type MutationCtx } from "./_generated/server";
 import { parseSwap } from "./lib/swapSentence";
-import { answerDish, clean, dishesOf, LIMITS, requireHost, swapIngredient } from "./lib/table";
-import { limits } from "./limits";
+import { answerDish, clean, dishesOf, LIMITS, onTable, requireHost, swapIngredient } from "./lib/table";
+import { limitEdit } from "./limits";
+
+/** One ingredient is settled. Once nothing is waiting, the dish gets new answers in the same transaction. */
+async function settle(ctx: MutationCtx, dish: Doc<"dishes">, id: Id<"ingredients">) {
+  await ctx.db.patch("dishes", dish._id, { version: dish.version + 1, waitingOn: dish.waitingOn.filter((w) => w !== id) });
+  await answerDish(ctx, dish._id);
+}
 
 /** Puts a dish on the table. An ingredient with no text stays unread until someone reads its label. */
 export const add = mutation({
@@ -14,7 +21,7 @@ export const add = mutation({
   returns: v.id("dishes"),
   handler: async (ctx, args) => {
     const dinner = await requireHost(ctx, args.hostKey);
-    await limits.limit(ctx, "tableEdit", { key: dinner._id, throws: true });
+    await limitEdit(ctx, "hostEdit", dinner._id);
     if ((await dishesOf(ctx, dinner._id)).length >= LIMITS.dishes) throw new ConvexError("This table is full.");
     if (args.ingredients.length === 0) throw new ConvexError("Add at least one ingredient.");
     if (args.ingredients.length > LIMITS.ingredients) throw new ConvexError(`Add up to ${LIMITS.ingredients} ingredients.`);
@@ -38,19 +45,41 @@ export const add = mutation({
   },
 });
 
-/** Swaps one ingredient. In the same transaction, every answer for its dish expires. */
+/** Swaps ingredients. In the same transaction, every answer for their dishes expires. */
 export const swap = mutation({
-  args: { hostKey: v.string(), ingredientId: v.id("ingredients"), product: v.string() },
+  args: { hostKey: v.string(), ingredientIds: v.array(v.id("ingredients")), product: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, args) => {
     const dinner = await requireHost(ctx, args.hostKey);
-    await limits.limit(ctx, "tableEdit", { key: dinner._id, throws: true });
-    await swapIngredient(ctx, dinner, args.ingredientId, args.product);
+    await limitEdit(ctx, "hostEdit", dinner._id);
+    if (args.ingredientIds.length > LIMITS.dishes) throw new ConvexError(`Swap up to ${LIMITS.dishes} at a time.`);
+    for (const id of args.ingredientIds) await swapIngredient(ctx, dinner, id, args.product);
     return null;
   },
 });
 
-/** Hears a sentence like "I swapped the breadcrumbs". Asks when it could mean more than one thing. */
+/** Takes back a swap nobody has read a label for. The answers are written again, never revived. */
+export const undoSwap = mutation({
+  args: { hostKey: v.string(), ingredientId: v.id("ingredients") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const dinner = await requireHost(ctx, args.hostKey);
+    await limitEdit(ctx, "hostEdit", dinner._id);
+    const { ingredient, dish } = await onTable(ctx, dinner, args.ingredientId);
+    if (!dish.waitingOn.includes(ingredient._id)) throw new ConvexError("That label has already been read.");
+    await ctx.db.patch("ingredients", ingredient._id, {
+      name: ingredient.previousName ?? ingredient.name,
+      text: ingredient.previousText,
+      swaps: (ingredient.swaps ?? 0) + 1,
+      previousName: undefined,
+      previousText: undefined,
+    });
+    await settle(ctx, dish, ingredient._id);
+    return null;
+  },
+});
+
+/** Hears a sentence like "I swapped the breadcrumbs". Asks unless it named one ingredient in full. */
 export const say = mutation({
   args: { hostKey: v.string(), sentence: v.string() },
   returns: v.union(
@@ -60,38 +89,31 @@ export const say = mutation({
   ),
   handler: async (ctx, args) => {
     const dinner = await requireHost(ctx, args.hostKey);
-    await limits.limit(ctx, "tableEdit", { key: dinner._id, throws: true });
+    await limitEdit(ctx, "hostEdit", dinner._id);
     const all = await ctx.db
       .query("ingredients")
       .withIndex("by_dinnerId", (q) => q.eq("dinnerId", dinner._id))
       .take(LIMITS.dishes * LIMITS.ingredients);
     const heard = parseSwap(clean(args.sentence, 300, "what you changed"), all.map((i) => ({ id: i._id, name: i.name })));
     if (!heard || heard.ids.length === 0) return { kind: "not_understood" as const };
-    if (heard.ids.length > 1) return { kind: "which" as const, ingredientIds: heard.ids, product: heard.product };
+    if (!heard.sure) return { kind: "which" as const, ingredientIds: heard.ids, product: heard.product };
     const [ingredientId] = heard.ids;
-    const old = all.find((i) => i._id === ingredientId)!;
-    await swapIngredient(ctx, dinner, ingredientId, heard.product ?? old.name);
+    await swapIngredient(ctx, dinner, ingredientId, heard.product ?? undefined);
     return { kind: "swapped" as const, ingredientId };
   },
 });
 
 /** Stores a label word for word. Once nothing is waiting, the dish gets new answers at once. */
 export const readLabel = mutation({
-  args: { hostKey: v.string(), ingredientId: v.id("ingredients"), text: v.string() },
+  args: { hostKey: v.string(), ingredientId: v.id("ingredients"), swaps: v.number(), text: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
     const dinner = await requireHost(ctx, args.hostKey);
-    await limits.limit(ctx, "tableEdit", { key: dinner._id, throws: true });
-    const ingredient = await ctx.db.get("ingredients", args.ingredientId);
-    if (!ingredient || ingredient.dinnerId !== dinner._id) throw new ConvexError("That ingredient isn't on this table.");
-    const dish = await ctx.db.get("dishes", ingredient.dishId);
-    if (!dish) throw new ConvexError("That dish isn't on this table.");
+    await limitEdit(ctx, "hostEdit", dinner._id);
+    const { ingredient, dish } = await onTable(ctx, dinner, args.ingredientId);
+    if ((ingredient.swaps ?? 0) !== args.swaps) throw new ConvexError("This was swapped again while you were typing. Read the newest label.");
     await ctx.db.patch("ingredients", ingredient._id, { text: clean(args.text, LIMITS.label, "the label") });
-    await ctx.db.patch("dishes", dish._id, {
-      version: dish.version + 1,
-      waitingOn: dish.waitingOn.filter((id) => id !== ingredient._id),
-    });
-    await answerDish(ctx, dish._id);
+    await settle(ctx, dish, ingredient._id);
     return null;
   },
 });

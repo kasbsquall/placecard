@@ -4,11 +4,13 @@ import { api } from "../../convex/_generated/api";
 import { AvoidPicker } from "../components/AvoidPicker";
 import { GuestCard } from "../components/GuestCard";
 import { fromList, toList, type Avoiding } from "../lib/avoids";
+import { useOffline } from "../lib/offline";
 import { explain } from "../lib/talk";
 import { Gone, Laying } from "./States";
 
 export function CardPage({ guestKey }: { guestKey: string }) {
   const card = useQuery(api.guests.card, { guestKey });
+  const offline = useOffline();
   const save = useMutation(api.guests.setAvoids);
   const [editing, setEditing] = useState<Avoiding | null>(null);
   const [error, setError] = useState("");
@@ -29,7 +31,7 @@ export function CardPage({ guestKey }: { guestKey: string }) {
   return (
     <main className="phone linen">
       <p className="phone-top">{card.title}{card.when && `, ${card.when}`}</p>
-      <GuestCard card={card}>
+      <GuestCard card={card} offline={offline}>
         {editing ? (
           <form onSubmit={submit} className="edit">
             <AvoidPicker value={editing} onChange={setEditing} />

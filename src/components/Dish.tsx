@@ -1,17 +1,8 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ClockCountdownIcon, EyeSlashIcon, MagnifyingGlassIcon, WarningDiamondIcon } from "@phosphor-icons/react";
 import { CLEAR, count, list } from "../lib/talk";
+import { picture } from "../lib/picture";
 import type { Dish as DishData, Guest } from "../lib/types";
-
-const ART = ["chicken", "beans", "salad", "gravy", "tart"];
-/** A new dish borrows a picture only when its name plainly fits; otherwise it's an empty platter. */
-const picture = ({ art, name }: DishData) =>
-  ART.includes(art) ? art
-    : /salad/i.test(name) ? "salad"
-    : /roast(ed)? chicken/i.test(name) ? "chicken"
-    : /green beans/i.test(name) ? "beans"
-    : /gravy/i.test(name) ? "gravy"
-    : "platter";
 
 /** One line for the paper tag: who the dish names something for, or how far reading has got. */
 function summary(dish: DishData, guests: Guest[], only?: string) {
@@ -20,10 +11,9 @@ function summary(dish: DishData, guests: Guest[], only?: string) {
   const answers = dish.answers.filter((a) => !only || a.guestId === only);
   const named = answers.filter((a) => a.status === "found");
   if (named.length > 0) {
-    const text = only
-      ? list([...new Set(named[0].hits.map((h) => h.avoid))])
-      : list(named.map((a) => guests.find((g) => g.id === a.guestId)?.name ?? ""));
-    return { icon: WarningDiamondIcon, tone: "found", text: `${only ? "Names" : "Not for"} ${text}${unread > 0 ? `, ${count(unread, "label")} not read` : ""}` };
+    const who = list(named.map((a) => guests.find((g) => g.id === a.guestId)?.name ?? ""));
+    const text = only ? `${who}: ${list([...new Set(named[0].hits.map((h) => h.avoid))])}` : who;
+    return { icon: WarningDiamondIcon, tone: "found", text: `Not for ${text}${unread > 0 ? `, ${count(unread, "label")} not read` : ""}` };
   }
   if (unread > 0) return { icon: EyeSlashIcon, tone: "unread", text: `${count(unread, "label")} not read` };
   return { icon: MagnifyingGlassIcon, tone: "clear", text: answers.length > 0 ? CLEAR : "No guests to check yet" };

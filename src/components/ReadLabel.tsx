@@ -23,7 +23,7 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
     setBusy(true);
     setError("");
     try {
-      await read({ hostKey, ingredientId: ingredient.id, text });
+      await read({ hostKey, ingredientId: ingredient.id, swaps: ingredient.swaps, text });
       play("answered");
     } catch (err) {
       setError(explain(err));
@@ -32,6 +32,17 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
   }
 
   if (ingredient.text !== null) {
+    if (dish.onHold) {
+      return (
+        <div className="reading">
+          <Label text={ingredient.text} hits={[]} />
+          <div className="reading-side">
+            <p>Got it. {dish.name} stays on hold until you read the label for the {list(dish.ingredients.filter((i) => dish.waitingOn.includes(i.id)).map((i) => i.name))}. Then we'll check them all together.</p>
+            <button type="button" className="button" onClick={onDone}>Back to the table</button>
+          </div>
+        </div>
+      );
+    }
     const hits = dish.answers.flatMap((a) => a.hits).filter((h) => h.ingredientId === ingredient.id);
     const flagged = dish.answers
       .map((a) => ({ guest: guests.find((g) => g.id === a.guestId), hits: a.hits.filter((h) => h.ingredientId === ingredient.id) }))
@@ -57,9 +68,7 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
           ) : (
             <p>Nothing on this label names what your guests avoid. That covers only the words you gave us.</p>
           )}
-          {dish.onHold
-            ? <p>{dish.name} is still on hold until you read the other label.</p>
-            : <p>{list(guests.map((g) => g.name))} can see the new answer now.</p>}
+          {guests.length > 0 && <p>{list(guests.map((g) => g.name))} can see the new answer now.</p>}
           <button type="button" className="button" onClick={onDone}>Back to the table</button>
         </div>
       </div>

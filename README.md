@@ -1,32 +1,33 @@
-# React + TypeScript + Vite
+# Placecard
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+You swapped the breadcrumbs. Maya's answer just expired.
 
-Currently, two official plugins are available:
+Placecard is a live table for dinners with food allergies. Guests say what they can't eat. The cook adds dishes and reads labels. Each answer quotes the exact words that caused it.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+When an ingredient changes, every answer for that dish expires on every guest's phone. The dish stays on hold until someone reads the new label.
 
-## React Compiler
+## How it works
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Every dish has a `version`, and every answer stores the version it was written for. A swap raises the dish's version, so the old answers stop counting in the same transaction.
+- `convex/lib/reading.ts` decides, with no AI. It looks for the words of the nine major US allergens, plus anything else a guest types, and returns the quote and its position on the label.
+- The cook's table and each guest's card are separate Convex queries. A guest's card holds only that guest's answers.
+- There are no accounts. Each link carries a random key after the `#`, which browsers don't send to the web server.
+- Finished dinners are deleted by an hourly cron.
 
-## Expanding the Oxlint configuration
+## What it doesn't do
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+It checks the words you give it. It knows nothing about shared pans or "may contain" risks. "Not found in what we read" is the best answer it gives, and it never calls a dish safe.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+The dinner, guests and labels in the sample are made up.
+
+## Run it
+
+```sh
+npm install
+npx convex dev
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+`npx convex dev` writes the local addresses to `.env.local`. Run the tests with `npm test`.
+
+Sounds are by [Kenney](https://kenney.nl), CC0. The table pictures were made with an image model.

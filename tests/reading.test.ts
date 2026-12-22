@@ -38,6 +38,36 @@ describe("words that look like something else", () => {
   });
 });
 
+describe("never missing a food that's there", () => {
+  test.each([
+    ["dairy", "butter, cream, whey"], ["egg", "mayonnaise"], ["tree nut", "almonds"], ["nut", "walnuts"], ["nuts", "peanuts"],
+    ["peanut", "groundnut oil"], ["gluten", "wheat flour"], ["gluten", "barley malt"], ["shell fish", "shrimp"], ["seafood", "cod"],
+    ["sulfites", "contains sulfite"], ["grapes", "grape juice"], ["apples", "apple juice"], ["olives", "olive oil"], ["limes", "lime"],
+    ["strawberry", "strawberries"], ["cherries", "cherry"], ["tomatoes", "tomato"], ["maní", "aceite de maní"], ["jalapeno", "jalapeño"], ["açaí", "acai pulp"],
+  ])("%s is in %s", (avoid, text) => expect(findIn(text, avoid)).not.toEqual([]));
+  test.each([
+    ["milk", ["cheeses", "caseinates", "buttercream", "half and half", "half-and-half", "paneer", "kefir", "pecorino", "crème fraîche", "almond milk chocolate", "MILK", "nonfat\u00a0milk"]],
+    ["eggs", ["yolk", "eggwhite", "egg whites", "lysozyme", "hollandaise"]],
+    ["fish", ["catfish", "whitefish", "snapper", "surimi", "caviar", "anchovies", "anchovy"]],
+    ["shellfish", ["crabmeat", "oyster sauce", "mussels", "scallops", "squid"]],
+    ["tree nuts", ["nut butter", "chestnuts", "pesto", "nutella", "pine nuts", "brazil nut"]],
+    ["peanuts", ["ground nuts", "arachis oil", "monkey nuts", "satay"]],
+    ["wheat", ["breadcrumb", "noodle", "flours", "wholewheat", "wholemeal", "orzo", "matzo", "cornbread stuffing (enriched flour)"]],
+    ["soy", ["soymilk", "soyabean", "soya", "natto"]],
+    ["sesame", ["hummus", "halvah", "tahina", "za'atar", "za’atar"]],
+  ])("%s goes by many names", (avoid, texts) => {
+    expect(texts.filter((t) => findIn(t, avoid).length === 0)).toEqual([]);
+  });
+  test("accents don't move the quote", () => {
+    const label = "piñón, crème fraîche (milk), jalapeño";
+    expect(quotes(label, "milk")).toEqual(["crème fraîche (milk)"]);
+    expect(quotes(label, "jalapeno")).toEqual(["jalapeño"]);
+  });
+  test("a label that repeats a word can't bloat the answer", () => {
+    expect(answerFor(["aa"], [{ id: 1, name: "x", text: "aa,".repeat(900) }]).hits).toHaveLength(2);
+  });
+});
+
 describe("answers", () => {
   test("an unread ingredient never comes out clear", () => {
     expect(answerFor(["fish"], [{ id: 1, name: "salt", text: "salt" }, { id: 2, name: "sauce" }]).status).toBe("unread");
@@ -56,16 +86,19 @@ describe("answers", () => {
 describe("hearing a swap", () => {
   const list = [{ id: 1, name: "breadcrumbs" }, { id: 2, name: "Caesar dressing" }, { id: 3, name: "butter" }, { id: 4, name: "butter lettuce" }];
   test("names the ingredient and the new product", () => {
-    expect(parseSwap("I swapped the bread crumbs for Harvest panko.", list)).toEqual({ ids: [1], product: "Harvest panko" });
+    expect(parseSwap("I swapped the bread crumbs for Harvest panko.", list)).toEqual({ ids: [1], product: "Harvest panko", sure: true });
   });
   test("works without a new product, and with part of a name", () => {
-    expect(parseSwap("we changed the dressing", list)).toEqual({ ids: [2], product: null });
+    expect(parseSwap("we changed the dressing", list)).toEqual({ ids: [2], product: null, sure: false });
   });
   test("the new product is never taken for the old one", () => {
     expect(parseSwap("I replaced the breadcrumbs with butter", list)?.ids).toEqual([1]);
   });
   test("returns every match so the cook can be asked", () => {
     expect(parseSwap("I changed the butter lettuce", list)?.ids).toEqual([3, 4]);
+  });
+  test.each(["I swapped the butter chicken", "I swapped the dressing", "I swapped the breadcrumbs and the butter"])("asks before acting on %s", (words) => {
+    expect(parseSwap(words, list)?.sure).toBe(false);
   });
   test("ignores talk that isn't a swap", () => expect(parseSwap("the breadcrumbs look great", list)).toBeNull());
 });

@@ -5,9 +5,13 @@ const NEW_PRODUCT = /\b(?:for|with|to)\s+(?:an?\s+|the\s+|some\s+|my\s+)?(.+?)[.
 
 const plain = (s: string) => s.toLowerCase().replace(/bread crumbs/g, "breadcrumbs").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
-export type Swap<Id> = { ids: Id[]; product: string | null };
+/** Words that can sit around an ingredient without changing which one it is. */
+const FILLER = new Set("a an the my our some this that old out up just today".split(" "));
 
-/** Returns every ingredient the sentence could mean. The caller asks when there is more than one. */
+/** `sure` means the sentence named one ingredient in full and nothing else. */
+export type Swap<Id> = { ids: Id[]; product: string | null; sure: boolean };
+
+/** Returns every ingredient the sentence could mean. The caller asks unless it is sure. */
 export function parseSwap<Id>(sentence: string, ingredients: { id: Id; name: string }[]): Swap<Id> | null {
   const verb = VERBS.exec(sentence);
   if (!verb) return null;
@@ -19,5 +23,6 @@ export function parseSwap<Id>(sentence: string, ingredients: { id: Id; name: str
   const found = named.length > 0
     ? named
     : ingredients.filter((i) => plain(i.name).split(" ").some((w) => w.length > 3 && target.includes(` ${w} `)));
-  return { ids: found.map((i) => i.id), product: split ? split[1].trim().slice(0, 60) : null };
+  const left = named.length === 1 ? target.replace(` ${plain(named[0].name)} `, " ").split(" ").filter((w) => w && !FILLER.has(w)) : ["?"];
+  return { ids: found.map((i) => i.id), sure: left.length === 0, product: split ? split[1].trim().slice(0, 60) : null };
 }

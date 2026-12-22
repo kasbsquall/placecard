@@ -55,7 +55,10 @@ export default defineSchema({
     name: v.string(),
     // What was read, word for word. Missing means unread.
     text: v.optional(v.string()),
-    // What the label said before the last swap, for the before and after.
+    // Goes up on every swap, so a label typed for one product can't land on the next.
+    swaps: v.optional(v.number()),
+    // The last product that was read, to compare with the new one or to go back to.
+    previousName: v.optional(v.string()),
     previousText: v.optional(v.string()),
   })
     .index("by_dishId", ["dishId"])

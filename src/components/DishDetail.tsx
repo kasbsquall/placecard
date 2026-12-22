@@ -18,7 +18,7 @@ export function DishDetail({ hostKey, dish, guests, onRead, onSwapped }: {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await swap({ hostKey, ingredientId: changing!, product });
+      await swap({ hostKey, ingredientIds: [changing!], product });
       play("lid");
       onSwapped();
     } catch (err) {
@@ -49,8 +49,8 @@ export function DishDetail({ hostKey, dish, guests, onRead, onSwapped }: {
                 )}
               </div>
               {i.text === null
-                ? <button type="button" className="text-button" onClick={() => onRead(i.id)}>Read label</button>
-                : changing !== i.id && <button type="button" className="text-button" onClick={() => { setChanging(i.id); setProduct(""); setError(""); }}><ArrowsLeftRightIcon weight="light" size={18} aria-hidden /> Swap</button>}
+                ? <button type="button" className="text-button" aria-label={`Read the label for the ${i.name}`} onClick={() => onRead(i.id)}>Read label</button>
+                : changing !== i.id && <button type="button" className="text-button" aria-label={`Swap the ${i.name}`} onClick={() => { setChanging(i.id); setProduct(""); setError(""); }}><ArrowsLeftRightIcon weight="light" size={18} aria-hidden /> Swap</button>}
             </li>
           ))}
         </ul>
@@ -65,7 +65,12 @@ export function DishDetail({ hostKey, dish, guests, onRead, onSwapped }: {
                 <dt>{g.name}</dt>
                 <dd>
                   {!a || a.expired ? "Expired. Waiting for the new label"
-                    : a.status === "found" ? a.hits.map((h) => <span key={h.ingredientId + h.start + h.avoid}>{h.avoid}: <q>{h.quote}</q></span>)
+                    : a.status === "found" ? (
+                      <>
+                        {a.hits.map((h) => <span key={h.ingredientId + h.start + h.avoid}>{h.avoid}: <q>{h.quote}</q></span>)}
+                        {a.unread.length > 0 && <span>Nobody has read the {list(a.unread)}</span>}
+                      </>
+                    )
                     : a.status === "unread" ? `Nobody has read the ${list(a.unread)}` : CLEAR}
                 </dd>
               </div>

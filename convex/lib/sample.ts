@@ -10,7 +10,7 @@ export const SAMPLE_GUESTS = [
 const fresh = (...names: string[]) => names.map((name) => ({ name, text: name }));
 
 export const SAMPLE_DISHES: { name: string; art: string; ingredients: { name: string; text?: string }[] }[] = [
-  { name: "Roast chicken", art: "chicken", ingredients: fresh("whole chicken", "lemon", "rosemary", "olive oil", "sea salt") },
+  { name: "Roast chicken", art: "chicken", ingredients: fresh("whole chicken", "potatoes", "lemon", "rosemary", "olive oil", "sea salt") },
   {
     name: "Green beans",
     art: "beans",
@@ -25,6 +25,7 @@ export const SAMPLE_DISHES: { name: string; art: string; ingredients: { name: st
     ingredients: [
       { name: "Caesar dressing", text: "canola oil, water, vinegar, anchovy paste, garlic, black pepper" },
       { name: "parmesan", text: "parmesan cheese (milk, salt, enzymes)" },
+      { name: "croutons", text: "wheat flour, canola oil, salt" },
       ...fresh("romaine lettuce", "lemon"),
     ],
   },

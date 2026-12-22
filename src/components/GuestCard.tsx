@@ -1,5 +1,6 @@
-import { ClockCountdownIcon, EyeSlashIcon, MagnifyingGlassIcon, WarningDiamondIcon } from "@phosphor-icons/react";
+import { ClockCountdownIcon, EyeSlashIcon, MagnifyingGlassIcon, WarningDiamondIcon, WifiSlashIcon } from "@phosphor-icons/react";
 import { Fragment } from "react";
+import { picture } from "../lib/picture";
 import { CLEAR, list, timeOf } from "../lib/talk";
 import type { Card, Hit } from "../lib/types";
 
@@ -16,7 +17,7 @@ function Answer({ row }: { row: Row }) {
   if (!answer || answer.expired) {
     return (
       <div className="answer answer-expired">
-        {answer && <p className="was"><s>{old(answer)}</s></p>}
+        {answer && <p className="was"><span className="sr-only">Old answer, no longer valid: </span><s>{old(answer)}</s></p>}
         <p><ClockCountdownIcon weight="light" size={20} aria-hidden /> <span><b>Expired.</b> {lastSwap ? `The ${lastSwap.from} changed at ${timeOf(lastSwap.at)}. ` : ""}Wait for the new label.</span></p>
       </div>
     );
@@ -45,7 +46,7 @@ function Answer({ row }: { row: Row }) {
 }
 
 /** One guest's own card. The dish that just changed is always at the top. */
-export function GuestCard({ card, children }: { card: Card; children?: React.ReactNode }) {
+export function GuestCard({ card, offline, children }: { card: Card; offline?: boolean; children?: React.ReactNode }) {
   return (
     <article className="card" aria-label={`${card.name}'s card`}>
       <header>
@@ -53,10 +54,17 @@ export function GuestCard({ card, children }: { card: Card; children?: React.Rea
         <p>{card.avoids.length > 0 ? `Can't eat ${list(card.avoids)}` : "Nothing listed to avoid"}</p>
       </header>
       {children}
+      {offline && <p className="offline" role="alert"><WifiSlashIcon weight="light" size={20} aria-hidden /> <span>You're offline, so an answer may have expired without showing here. They'll come back when you reconnect.</span></p>}
       {card.dishes.length === 0 && <p>No dishes on the table yet. They'll show up here as the cook adds them.</p>}
       <ul aria-live="polite">
         {card.dishes.toSorted((a, b) => rank(a) - rank(b)).map((row) => (
-          <li key={row.id}><h3>{row.name}</h3><Answer row={row} /></li>
+          <li key={row.id}>
+            <img src={`/table/${!offline && row.answer?.expired !== false ? "covered" : picture(row)}.webp`} alt="" width={72} height={68} />
+            <div>
+              <h3>{row.name}</h3>
+              {offline ? <p className="answer">Can't check while you're offline.</p> : <Answer row={row} />}
+            </div>
+          </li>
         ))}
       </ul>
       <footer>“{CLEAR}” isn't a promise. It covers the words on the labels, and nothing about shared pans, knives or “may contain” risks. Ask the cook.</footer>

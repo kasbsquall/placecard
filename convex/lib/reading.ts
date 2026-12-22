@@ -10,30 +10,57 @@ export const MAJOR = [
 ] as const;
 export type Major = (typeof MAJOR)[number];
 
+// Every word also matches its plural. Shellfish covers molluscs too, which US law leaves out.
 const WORDS: Record<Major, string[]> = {
-  milk: ["milk", "milkfat", "buttermilk", "butter", "butterfat", "cream", "cheese", "parmesan", "romano", "mozzarella", "cheddar", "feta", "ricotta", "mascarpone", "yogurt", "yoghurt", "ghee", "whey", "casein", "caseinate", "lactose", "lactalbumin", "curds?", "custard"],
-  eggs: ["eggs?", "egg yolks?", "egg whites?", "albumen", "albumin", "ovalbumin", "mayonnaise", "mayo", "meringue", "aioli"],
-  fish: ["fish", "anchov(?:y|ies)", "salmon", "tuna", "cod", "haddock", "halibut", "tilapia", "trout", "sardines?", "mackerel", "herring", "bass", "pollock", "bonito", "worcestershire"],
-  shellfish: ["shellfish", "shrimps?", "prawns?", "crabs?", "lobsters?", "crayfish", "crawfish", "krill", "langoustines?"],
-  "tree nuts": ["tree nuts?", "nuts", "almonds?", "cashews?", "walnuts?", "pecans?", "pistachios?", "hazelnuts?", "filberts?", "macadamias?", "brazil nuts?", "pine nuts?", "pignoli", "praline", "marzipan", "frangipane", "gianduja", "nougat"],
-  peanuts: ["peanuts?", "groundnuts?"],
-  wheat: ["wheat", "flour", "semolina", "durum", "spelt", "farro", "einkorn", "emmer", "kamut", "couscous", "bulgur", "seitan", "bread ?crumbs", "panko", "croutons?", "bread", "pasta", "noodles", "graham"],
-  soy: ["soy", "soya", "soybeans?", "soy lecithin", "tofu", "tempeh", "edamame", "miso", "tamari", "shoyu"],
-  sesame: ["sesame", "tahini", "benne", "gingelly", "halva"],
+  milk: ["milk", "milk ?fat", "buttermilk", "butter", "butter ?fat", "buttercream", "cream", "creme", "creamer", "half ?(?:and|&|n) ?half", "cheese", "parmesan", "parmigiano", "reggiano", "romano", "pecorino", "mozzarella", "cheddar", "feta", "ricotta", "mascarpone", "gouda", "brie", "gruyere", "provolone", "asiago", "paneer", "kefir", "quark", "skyr", "yogurt", "yoghurt", "ghee", "whey", "casein", "caseinate", "lactose", "lactalbumin", "lactoglobulin", "curd", "custard", "dairy", "dulce de leche", "gelato", "hollandaise", "bechamel", "pesto", "nutella"],
+  eggs: ["egg", "egg ?yolk", "egg ?white", "yolk", "eggnog", "albumen", "albumin", "ovalbumin", "lysozyme", "mayonnaise", "mayo", "meringue", "aioli", "hollandaise"],
+  fish: ["fish", "anchov(?:y|ie)", "salmon", "tuna", "cod", "haddock", "halibut", "tilapia", "trout", "sardine", "mackerel", "herring", "kipper", "bass", "pollock", "bonito", "catfish", "swordfish", "whitefish", "monkfish", "snapper", "sole", "flounder", "grouper", "perch", "mahi", "eel", "surimi", "caviar", "roe", "dashi", "isinglass", "worcestershire"],
+  shellfish: ["shell ?fish", "crustacean", "shrimp", "prawn", "crab", "crab ?meat", "lobster", "crayfish", "crawfish", "krill", "langoustine", "scampi", "surimi", "mollus[ck]", "clam", "mussel", "oyster", "scallop", "squid", "calamari", "octopus", "abalone", "cockle", "whelk"],
+  "tree nuts": ["nut", "almond", "cashew", "walnut", "pecan", "pistachio", "hazelnut", "filbert", "macadamia", "chestnut", "pignoli", "praline", "marzipan", "frangipane", "gianduja", "nougat", "nutella", "amaretto", "pesto"],
+  peanuts: ["peanut", "ground ?nut", "arachis", "monkey nut", "beer nut", "satay"],
+  wheat: ["wheat", "whole ?wheat", "whole ?meal", "flour", "semolina", "durum", "spelt", "farro", "farina", "einkorn", "emmer", "kamut", "triticale", "couscous", "bulgh?ur", "seitan", "gluten", "bread ?crumb", "panko", "crouton", "bread", "flatbread", "sourdough", "baguette", "brioche", "pita", "naan", "matzoh?", "pasta", "noodle", "orzo", "spaghetti", "macaroni", "penne", "udon", "ramen", "pastry", "pastries", "filo", "phyllo", "graham"],
+  soy: ["soy", "soya", "soja", "soy ?bean", "soya ?bean", "soy ?milk", "tofu", "tempeh", "edamame", "miso", "natto", "okara", "yuba", "tamari", "shoyu", "teriyaki", "hoisin"],
+  sesame: ["sesame", "tahini", "tahina", "hummus", "houmous", "benne", "gingelly", "halvah?", "za'?atar", "gomasio", "furikake", "dukkah"],
 };
 
 /** Phrases that contain a listed word but aren't that food. Hidden from that allergen only. */
 const LOOKALIKES: Partial<Record<Major, string[]>> = {
-  milk: ["(?:cocoa|shea|peanut|almond|cashew|nut|apple|sunflower seed) butter", "(?:coconut|almond|oat|rice|soy|cashew|hemp) milk", "coconut cream", "cream of tartar", "butter ?(?:beans?|lettuce)"],
-  "tree nuts": ["(?:pea|ground|dough)nuts?", "tiger nuts?"],
-  wheat: ["(?:rice|almond|corn|coconut|chickpea|tapioca|potato|oat|cassava|sorghum|millet|buckwheat|soy) flour", "(?:rice|glass|corn) (?:noodles|pasta)", "corn ?bread"],
+  milk: ["(?:cocoa|shea|peanut|almond|cashew|nut|apple|sunflower seed) butter", "(?:coconut|almond|oat|rice|soy|cashew|hemp) milk(?! chocolate)", "coconut cream", "cream of tartar", "butter ?(?:beans?|lettuce)"],
+  "tree nuts": ["tiger nuts?", "water chestnuts?", "(?:monkey|beer) nuts?"],
+  wheat: ["(?:rice|almond|corn|coconut|chickpea|tapioca|potato|oat|cassava|sorghum|millet|buckwheat|soy) flour", "(?:rice|glass|corn) (?:noodles?|pasta)"],
   fish: ["vegan worcestershire"],
 };
+
+/** Other names people give the same foods, so "dairy" is checked as milk. */
+const ALIASES: Record<string, Major[]> = {
+  dairy: ["milk"], "dairy products": ["milk"], "milk products": ["milk"], "milk protein": ["milk"], "cow's milk": ["milk"], "cows milk": ["milk"], "cow milk": ["milk"], lactose: ["milk"], casein: ["milk"],
+  egg: ["eggs"], "egg white": ["eggs"], "egg whites": ["eggs"], "egg yolk": ["eggs"], "egg yolks": ["eggs"],
+  "shell fish": ["shellfish"], crustacean: ["shellfish"], crustaceans: ["shellfish"], mollusc: ["shellfish"], molluscs: ["shellfish"], mollusk: ["shellfish"], mollusks: ["shellfish"], seafood: ["fish", "shellfish"],
+  "tree nut": ["tree nuts"], treenuts: ["tree nuts"], nut: ["tree nuts", "peanuts"], nuts: ["tree nuts", "peanuts"],
+  peanut: ["peanuts"], groundnut: ["peanuts"], groundnuts: ["peanuts"],
+  gluten: ["wheat"], "wheat flour": ["wheat"], flour: ["wheat"],
+  soya: ["soy"], soybean: ["soy"], soybeans: ["soy"], "sesame seed": ["sesame"], "sesame seeds": ["sesame"], tahini: ["sesame"],
+};
+const ALSO: Record<string, string[]> = { gluten: ["barley", "rye", "malt", "brewer'?s yeast"] };
 
 export type Span = { avoid: string; quote: string; start: number; end: number };
 
 const isMajor = (word: string): word is Major => (MAJOR as readonly string[]).includes(word);
 const escape = (word: string) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Drops accents and odd spaces one character at a time, so every position still points into the original. */
+const fold = (text: string) =>
+  text.replace(/[^\x20-\x7e]/g, (c) => (/\s|[\u2010-\u2015]/.test(c) ? (c === "\n" ? c : " ") : /[\u2018\u2019]/.test(c) ? "'" : (c.normalize("NFD")[0] ?? c)))
+    .replace(/-/g, " ");
+
+/** The singular forms a typed word could have: "olives" gives olives, olive and oliv. */
+function singulars(word: string): string[] {
+  const forms = [word, word.replace(/ies$/, "y"), word.replace(/es$/, ""), word.replace(/s$/, ""), word.replace(/y$/, "ie")];
+  return [...new Set(forms)].filter((f) => f.length > 1).map(escape);
+}
+
+/** A whole word or phrase with letters on neither side. Its plural counts too. */
+const wholeWords = (words: string[]) => new RegExp(`(?<!\\p{L})(?:${words.join("|")})(?:es|s)?(?!\\p{L})`, "giu");
 
 /** Widens a match to the whole ingredient on the label, so "whey" is quoted as "whey (milk)". */
 function widen(text: string, from: number, to: number): { start: number; end: number } {
@@ -56,24 +83,27 @@ function widen(text: string, from: number, to: number): { start: number; end: nu
 
 /** Finds every place `text` names something in `avoid`. Offsets point into the original text. */
 export function findIn(text: string, avoid: string): Span[] {
-  const word = avoid.trim().toLowerCase();
+  const word = fold(avoid.normalize("NFC")).trim().toLowerCase();
   if (!word) return [];
-  let searched = text;
-  if (isMajor(word)) {
-    for (const phrase of LOOKALIKES[word] ?? []) {
-      searched = searched.replace(new RegExp(`\\b${phrase}\\b`, "gi"), (m) => "\u0000".repeat(m.length));
-    }
-  }
-  const words = isMajor(word) ? WORDS[word] : [`${escape(word.replace(/(?:es|s)$/, ""))}(?:es|s)?`];
-  const pattern = new RegExp(`\\b(?:${words.join("|")})\\b`, "gi");
+  const folded = fold(text);
+  const majors = isMajor(word) ? [word] : (ALIASES[word] ?? []);
+  const found = majors.flatMap((major) => {
+    const hidden = (LOOKALIKES[major] ?? []).reduce(
+      (t, phrase) => t.replace(new RegExp(`\\b${phrase}\\b`, "gi"), (m) => "\u0000".repeat(m.length)), folded);
+    return [...hidden.matchAll(wholeWords(WORDS[major]))];
+  });
+  if (!isMajor(word)) found.push(...folded.matchAll(wholeWords([...singulars(word), ...(ALSO[word] ?? [])])));
   const spans: Span[] = [];
-  for (const match of searched.matchAll(pattern)) {
+  for (const match of found.sort((a, b) => a.index - b.index)) {
     const { start, end } = widen(text, match.index, match.index + match[0].length);
     if (spans.some((s) => start < s.end && end > s.start)) continue;
     spans.push({ avoid, quote: text.slice(start, end), start, end });
   }
   return spans;
 }
+
+/** Two quotes per food and ingredient are plenty, and they keep an answer small. */
+const QUOTES = 2;
 
 export type Read<Id> = { id: Id; name: string; text?: string };
 export type Hit<Id> = Span & { source: "label" | "name"; ingredientId: Id; ingredient: string };
@@ -91,7 +121,7 @@ export function answerFor<Id>(avoids: string[], ingredients: Read<Id>[]): Verdic
     for (const avoid of avoids) {
       const onLabel = text === undefined ? [] : findIn(text, avoid);
       const source = onLabel.length > 0 ? "label" : "name";
-      for (const span of onLabel.length > 0 ? onLabel : findIn(name, avoid)) {
+      for (const span of (onLabel.length > 0 ? onLabel : findIn(name, avoid)).slice(0, QUOTES)) {
         hits.push({ ...span, source, ingredientId: id, ingredient: name });
       }
     }

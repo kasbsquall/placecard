@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { answerDish, checkKey, clean, cleanAvoids, dishesOf, guestsOf, LIMITS } from "./lib/table";
-import { limits } from "./limits";
+import { answerDish, clean, cleanAvoids, dishesOf, guestsOf, LIMITS, newGuestKey, requireHost } from "./lib/table";
+import { limitEdit } from "./limits";
 
 /** What an invited guest sees before they sit down. */
 export const invite = query({
@@ -19,11 +19,11 @@ export const join = mutation({
   handler: async (ctx, args) => {
     const dinner = await ctx.db.query("dinners").withIndex("by_inviteKey", (q) => q.eq("inviteKey", args.inviteKey)).unique();
     if (!dinner) throw new ConvexError("This dinner is over or the link is wrong.");
-    await limits.limit(ctx, "tableEdit", { key: dinner._id, throws: true });
+    await limitEdit(ctx, "guestEdit", dinner._id);
     if ((await guestsOf(ctx, dinner._id)).length >= LIMITS.guests) throw new ConvexError("Every seat is taken.");
     const guestId = await ctx.db.insert("guests", {
       dinnerId: dinner._id,
-      guestKey: checkKey(args.guestKey),
+      guestKey: await newGuestKey(ctx, args.guestKey),
       name: clean(args.name, 30, "your name"),
       avoids: cleanAvoids(args.avoids),
     });
@@ -40,10 +40,26 @@ export const setAvoids = mutation({
   handler: async (ctx, args) => {
     const guest = await ctx.db.query("guests").withIndex("by_guestKey", (q) => q.eq("guestKey", args.guestKey)).unique();
     if (!guest) throw new ConvexError("This dinner is over or the link is wrong.");
-    await limits.limit(ctx, "tableEdit", { key: guest.dinnerId, throws: true });
+    await limitEdit(ctx, "guestEdit", guest.dinnerId);
     const avoids = cleanAvoids(args.avoids);
     await ctx.db.patch("guests", guest._id, { avoids });
     for (const dish of await dishesOf(ctx, guest.dinnerId)) await answerDish(ctx, dish._id, { ...guest, avoids });
+    return null;
+  },
+});
+
+/** Clears a seat: the guest, their list and their answers. Only the cook can. */
+export const remove = mutation({
+  args: { hostKey: v.string(), guestId: v.id("guests") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const dinner = await requireHost(ctx, args.hostKey);
+    const guest = await ctx.db.get("guests", args.guestId);
+    if (!guest || guest.dinnerId !== dinner._id) throw new ConvexError("That guest isn't at this table.");
+    await limitEdit(ctx, "hostEdit", dinner._id);
+    const answers = await ctx.db.query("answers").withIndex("by_guestId", (q) => q.eq("guestId", guest._id)).take(LIMITS.dishes);
+    for (const { _id } of answers) await ctx.db.delete("answers", _id);
+    await ctx.db.delete("guests", guest._id);
     return null;
   },
 });

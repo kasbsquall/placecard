@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { SAMPLE_DISHES, SAMPLE_GUESTS } from "./lib/sample";
-import { answerDish, checkKey, clean, DAY, dinnerByHost, dishesOf, guestsOf, LIMITS } from "./lib/table";
+import { answerDish, clean, DAY, dinnerByHost, dishesOf, guestsOf, LIMITS, newDinnerKeys, newGuestKey, requireHost } from "./lib/table";
 import { limits } from "./limits";
 
 const keys = { hostKey: v.string(), inviteKey: v.string() };
@@ -14,8 +14,7 @@ export const create = mutation({
   handler: async (ctx, args) => {
     await limits.limit(ctx, "newDinner", { throws: true });
     await ctx.db.insert("dinners", {
-      hostKey: checkKey(args.hostKey),
-      inviteKey: checkKey(args.inviteKey),
+      ...(await newDinnerKeys(ctx, args.hostKey, args.inviteKey)),
       title: clean(args.title, LIMITS.name, "a name for the dinner"),
       when: args.when.trim().slice(0, 40),
       sample: false,
@@ -32,8 +31,7 @@ export const createSample = mutation({
   handler: async (ctx, args) => {
     await limits.limit(ctx, "newDinner", { throws: true });
     const dinnerId = await ctx.db.insert("dinners", {
-      hostKey: checkKey(args.hostKey),
-      inviteKey: checkKey(args.inviteKey),
+      ...(await newDinnerKeys(ctx, args.hostKey, args.inviteKey)),
       title: "Saturday dinner",
       when: "7:30 PM",
       sample: true,
@@ -41,7 +39,7 @@ export const createSample = mutation({
     });
     for (const [seat, guest] of SAMPLE_GUESTS.entries()) {
       // The first guest gets the visitor's own key, so their card can open beside the table.
-      const guestKey = seat === 0 ? checkKey(args.guestKey) : crypto.randomUUID();
+      const guestKey = seat === 0 ? await newGuestKey(ctx, args.guestKey) : crypto.randomUUID();
       await ctx.db.insert("guests", { dinnerId, guestKey, ...guest });
     }
     for (const { ingredients, ...dish } of SAMPLE_DISHES) {
@@ -80,7 +78,7 @@ export const table = query({
         lastSwap: dish.lastSwap ?? null,
         ingredients: ingredients
           .filter((i) => i.dishId === dish._id)
-          .map(({ _id, name, text, previousText }) => ({ id: _id, name, text: text ?? null, previousText: previousText ?? null })),
+          .map(({ _id, name, text, swaps, previousText }) => ({ id: _id, name, text: text ?? null, swaps: swaps ?? 0, previousText: previousText ?? null })),
         answers: answers
           .filter((a) => a.dishId === dish._id)
           .map((a) => ({
@@ -95,20 +93,34 @@ export const table = query({
   },
 });
 
-/** Clears finished dinners a few at a time, then runs again while any are left. */
+/** Ends the dinner now and deletes everything on it, guests' names and lists included. */
+export const clear = mutation({
+  args: { hostKey: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { hostKey }) => {
+    const dinner = await requireHost(ctx, hostKey);
+    await ctx.db.patch("dinners", dinner._id, { expiresAt: 0 });
+    await ctx.scheduler.runAfter(0, internal.dinners.clearFinished, {});
+    return null;
+  },
+});
+
+const BATCH = 40;
+
+/** Deletes one finished dinner a batch at a time, then runs again while any are left. */
 export const clearFinished = internalMutation({
   args: {},
   returns: v.null(),
   handler: async (ctx) => {
-    const done = await ctx.db.query("dinners").withIndex("by_expiresAt", (q) => q.lt("expiresAt", Date.now())).take(5);
-    for (const { _id } of done) {
-      for (const table of ["answers", "ingredients", "dishes", "guests"] as const) {
-        const rows = await ctx.db.query(table).withIndex("by_dinnerId", (q) => q.eq("dinnerId", _id)).take(500);
-        for (const row of rows) await ctx.db.delete(table, row._id);
-      }
-      await ctx.db.delete("dinners", _id);
+    const dinner = await ctx.db.query("dinners").withIndex("by_expiresAt", (q) => q.lt("expiresAt", Date.now())).first();
+    if (!dinner) return null;
+    await ctx.scheduler.runAfter(0, internal.dinners.clearFinished, {});
+    for (const table of ["answers", "ingredients", "dishes", "guests"] as const) {
+      const rows = await ctx.db.query(table).withIndex("by_dinnerId", (q) => q.eq("dinnerId", dinner._id)).take(BATCH);
+      for (const row of rows) await ctx.db.delete(table, row._id);
+      if (rows.length > 0) return null;
     }
-    if (done.length > 0) await ctx.scheduler.runAfter(0, internal.dinners.clearFinished, {});
+    await ctx.db.delete("dinners", dinner._id);
     return null;
   },
 });
