@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI speech to text)
 - **Started:** 2026-12-22T23:22:18Z
-- **Last updated:** 2026-12-23T22:30:00Z
+- **Last updated:** 2026-12-23T22:38:27Z
 
 ## Partner evidence
 
@@ -40,3 +40,6 @@ Measured it on 696 real US labels. Between two different packs of breadcrumbs, t
 
 ### 2026-12-23 - 3da7763
 Now the swap fetches its own label. Saying "I swapped the breadcrumbs for Progresso Italian Style" expires the answers and schedules a Firecrawl search in one transaction. On the live site the answers expired in about half a second and the real label was on the table in about 8. It names sesame, whey and butter, which our sample guest can't eat. Our own rules copy the list from the page, refuse one that was cut short, and keep it for a month. The dish stays on hold until the cook confirms it matches the pack. Also fixed two gaps a review found: "Contains: tree nuts" now reaches a guest who wrote "cashews", and a table planned weeks ahead no longer clears before the dinner. Convex features: scheduled functions, internal actions, crons (`convex/firecrawl.ts`, `convex/lib/answers.ts`, `convex/lib/webLabel.ts`, `convex/lib/reading.ts`, `convex/dinners.ts`).
+
+### 2026-12-23 - 0755b03
+Ran the label search on 12 branded products, using the same rules as the app. It brought a label for 10, and reading them showed what to fix. One maker's page had lost its spaces ("DISTILLEDWHITEVINEGAR"), so a food could hide inside a run of letters: those lists are now refused. Lists that run over several lines are put back together, lists folded behind "Read more" are refused, and a gluten free page no longer answers for the regular product. "Not gluten free" and "egg free range" now count as wheat and egg. If a search never comes back, the table stops waiting after 75 seconds and asks for the pack. Only a label a cook has confirmed is kept for other tables. Convex features: scheduled functions, internal mutations (`eval/search.ts`, `eval/search-first.json`, `convex/lib/webLabel.ts`, `convex/firecrawl.ts`, `convex/dishes.ts`, `convex/lib/foods.ts`).
