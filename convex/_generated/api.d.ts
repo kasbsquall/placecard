@@ -17,6 +17,7 @@ import type * as lib_sample from "../lib/sample.js";
 import type * as lib_swapSentence from "../lib/swapSentence.js";
 import type * as lib_table from "../lib/table.js";
 import type * as limits from "../limits.js";
+import type * as voice from "../voice.js";
 
 import type {
   ApiFromModules,
@@ -34,6 +35,7 @@ declare const fullApi: ApiFromModules<{
   "lib/swapSentence": typeof lib_swapSentence;
   "lib/table": typeof lib_table;
   limits: typeof limits;
+  voice: typeof voice;
 }>;
 
 /**

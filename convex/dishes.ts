@@ -79,14 +79,17 @@ export const undoSwap = mutation({
   },
 });
 
+/** What a sentence came to: a swap made, a question for the cook, or nothing we could match. */
+export const heard = v.union(
+  v.object({ kind: v.literal("swapped"), ingredientId: v.id("ingredients") }),
+  v.object({ kind: v.literal("which"), ingredientIds: v.array(v.id("ingredients")), product: v.union(v.string(), v.null()) }),
+  v.object({ kind: v.literal("not_understood") }),
+);
+
 /** Hears a sentence like "I swapped the breadcrumbs". Asks unless it named one ingredient in full. */
 export const say = mutation({
   args: { hostKey: v.string(), sentence: v.string() },
-  returns: v.union(
-    v.object({ kind: v.literal("swapped"), ingredientId: v.id("ingredients") }),
-    v.object({ kind: v.literal("which"), ingredientIds: v.array(v.id("ingredients")), product: v.union(v.string(), v.null()) }),
-    v.object({ kind: v.literal("not_understood") }),
-  ),
+  returns: heard,
   handler: async (ctx, args) => {
     const dinner = await requireHost(ctx, args.hostKey);
     await limitEdit(ctx, "hostEdit", dinner._id);
@@ -94,11 +97,11 @@ export const say = mutation({
       .query("ingredients")
       .withIndex("by_dinnerId", (q) => q.eq("dinnerId", dinner._id))
       .take(LIMITS.dishes * LIMITS.ingredients);
-    const heard = parseSwap(clean(args.sentence, 300, "what you changed"), all.map((i) => ({ id: i._id, name: i.name })));
-    if (!heard || heard.ids.length === 0) return { kind: "not_understood" as const };
-    if (!heard.sure) return { kind: "which" as const, ingredientIds: heard.ids, product: heard.product };
-    const [ingredientId] = heard.ids;
-    await swapIngredient(ctx, dinner, ingredientId, heard.product ?? undefined);
+    const parsed = parseSwap(clean(args.sentence, 300, "what you changed"), all.map((i) => ({ id: i._id, name: i.name })));
+    if (!parsed || parsed.ids.length === 0) return { kind: "not_understood" as const };
+    if (!parsed.sure) return { kind: "which" as const, ingredientIds: parsed.ids, product: parsed.product };
+    const [ingredientId] = parsed.ids;
+    await swapIngredient(ctx, dinner, ingredientId, parsed.product ?? undefined);
     return { kind: "swapped" as const, ingredientId };
   },
 });

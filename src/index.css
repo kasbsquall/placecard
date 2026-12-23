@@ -100,6 +100,13 @@ textarea { resize: vertical; }
 .note form { display: grid; justify-items: center; gap: 0.8rem; width: 100%; }
 .note h1 { font-size: clamp(1.5rem, 1.1rem + 1vw, 2rem); }
 .note input { text-align: center; }
+.say { position: relative; width: 100%; }
+.say input { padding-inline: 2.9rem; }
+.mic { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: 2.9rem; border: 0; border-radius: var(--radius); background: none; color: var(--green); transition: background 150ms; }
+.mic:hover { background: oklch(0.36 0.06 158 / 0.1); }
+.mic:disabled { color: var(--ink-soft); cursor: default; }
+.mic-on, .mic-on:hover { background: var(--paprika); color: var(--paper); }
+.mic-on::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--paprika); animation: listen 1.3s ease-out infinite; }
 .note-expired h1 { font-size: clamp(1.75rem, 1.2rem + 1.4vw, 2.375rem); }
 .note-count { font: 500 1.375rem/1.2 var(--serif); color: var(--paprika); }
 .note-small { color: var(--ink-soft); }
@@ -215,6 +222,7 @@ form.card .button { justify-self: start; }
 .home-gravy { bottom: -13%; left: -4%; rotate: 12deg; }
 
 @keyframes settle { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
+@keyframes listen { from { opacity: 0.9; } to { opacity: 0; transform: scale(1.35); } }
 @keyframes ring { from { clip-path: inset(-10% 110% -10% -10%); } to { clip-path: inset(-10%); } }
 @keyframes glow { from { opacity: 0.35; transform: translate(-1%, 0); } to { opacity: 0.8; transform: translate(1.5%, 1%); } }
 @keyframes breathe { to { opacity: 0.5; } }

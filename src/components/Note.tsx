@@ -1,7 +1,10 @@
-import { useMutation } from "convex/react";
+import { MicrophoneIcon, StopIcon } from "@phosphor-icons/react";
+import { useAction, useMutation } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
+import { canRecord, useRecorder } from "../lib/recorder";
 import { play } from "../lib/sound";
 import { count, explain } from "../lib/talk";
 import type { Table } from "../lib/types";
@@ -14,6 +17,7 @@ export function Note({ table, hostKey, onRead, onAdd, onCard }: {
 }) {
   const say = useMutation(api.dishes.say);
   const swap = useMutation(api.dishes.swap);
+  const hear = useAction(api.voice.hear);
   const undo = useMutation(api.dishes.undoSwap);
   const [sentence, setSentence] = useState("");
   const [which, setWhich] = useState<Which | null>(null);
@@ -52,15 +56,32 @@ export function Note({ table, hostKey, onRead, onAdd, onCard }: {
     setSentence("");
   };
 
-  const tell = (words: string) => run(async () => {
-    const heard = await say({ hostKey, sentence: words });
+  function act(heard: FunctionReturnType<typeof api.dishes.say>) {
     if (heard.kind === "not_understood") return setMessage("We couldn't match that to an ingredient. Try “I swapped the” and its name.");
     if (heard.kind === "swapped") return swapped();
     // The same product in several dishes most likely changed in all of them.
     const names = new Set(table.dishes.flatMap((d) => d.ingredients).filter((i) => heard.ingredientIds.includes(i.id)).map((i) => i.name));
     setPicked(names.size === 1 && heard.ingredientIds.length > 1 ? heard.ingredientIds : []);
     setWhich({ ids: heard.ingredientIds, product: heard.product });
-  });
+  }
+
+  const tell = (words: string) => run(async () => act(await say({ hostKey, sentence: words })));
+
+  const [hearing, setHearing] = useState(false);
+  const mic = useRecorder(
+    (recording) => run(async () => {
+      setHearing(true);
+      try {
+        const said = await hear({ hostKey, ...recording });
+        setSentence(said.words);
+        act(said.heard);
+      } finally {
+        setHearing(false);
+      }
+    }),
+    () => setMessage("We can't use the microphone. Allow it in your browser, or type it instead."),
+  );
+  const listening = mic.state === "listening";
 
   const swapPicked = (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,6 +107,7 @@ export function Note({ table, hostKey, onRead, onAdd, onCard }: {
       {view === "expired" && (
         <>
           <h1 tabIndex={-1}>You swapped the {last.lastSwap?.from}.</h1>
+          {last.lastSwap && last.lastSwap.to !== last.lastSwap.from && <p>Now it's {last.lastSwap.to}.</p>}
           <p className="note-count">{count(expired, "answer")} expired.</p>
           <button type="button" className="button" onClick={() => onRead(last.waitingOn[0])}>Read the new label</button>
           {held.length > 1 && <p className="note-small">{count(held.length, "dish", "dishes")} on hold.</p>}
@@ -121,11 +143,21 @@ export function Note({ table, hostKey, onRead, onAdd, onCard }: {
         <>
           <form onSubmit={(e) => { e.preventDefault(); void tell(sentence); }}>
             <h1 tabIndex={-1}><label htmlFor="sentence">What did you change?</label></h1>
-            <input id="sentence" value={sentence} onChange={(e) => setSentence(e.target.value)} maxLength={300} autoComplete="off" placeholder="I swapped the…" />
+            <div className="say">
+              <input id="sentence" value={sentence} onChange={(e) => setSentence(e.target.value)} maxLength={300} autoComplete="off" readOnly={listening || hearing}
+                placeholder={listening ? "Listening…" : hearing ? "Writing it down…" : "I swapped the…"} />
+              {canRecord() && (
+                <button type="button" className={`mic ${listening ? "mic-on" : ""}`} disabled={busy || mic.state === "asking"} aria-label={listening ? "Stop and send" : "Say it instead"}
+                  onClick={() => { if (listening) return mic.stop(); setMessage(""); setSentence(""); void mic.start(); }}>
+                  {listening ? <StopIcon weight="light" size={22} /> : <MicrophoneIcon weight="light" size={22} />}
+                </button>
+              )}
+            </div>
+            {listening && <p className="note-small">Say what you swapped, then press stop. AssemblyAI writes it down. We don't keep the recording.</p>}
             {problem}
-            <button type="submit" className="button" disabled={busy || !sentence.trim()}>Tell the table</button>
+            {!listening && <button type="submit" className="button" disabled={busy || !sentence.trim()}>Tell the table</button>}
           </form>
-          {another && last
+          {listening ? null : another && last
             ? <button type="button" className="text-button" onClick={() => setAnother(false)}>Back to the {last.lastSwap?.from}</button>
             : table.sample && <button type="button" className="text-button" disabled={busy} onClick={() => tell("I swapped the breadcrumbs")}>Try “I swapped the breadcrumbs”</button>}
         </>

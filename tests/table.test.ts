@@ -1,6 +1,6 @@
 import rateLimiter from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { api } from "../convex/_generated/api";
 import schema from "../convex/schema";
 
@@ -153,5 +153,46 @@ test("clearing the table deletes everything on it and leaves other dinners alone
     expect(await ctx.db.query("dinners").take(5)).toHaveLength(1);
     expect(await ctx.db.query("guests").take(50)).toHaveLength(5);
     expect(await ctx.db.query("answers").take(90)).toHaveLength(25);
+  });
+});
+
+describe("voice", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+  const audio = new ArrayBuffer(2000);
+  const answer = (body: object, status = 200) => {
+    const fetch = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify(body), { status }));
+    vi.stubGlobal("fetch", fetch);
+    vi.stubEnv("ASSEMBLYAI_API_KEY", "test");
+    return fetch;
+  };
+
+  test("spoken words follow the same rules as typed ones, with this table's ingredients as hints", async () => {
+    const { t, k, dish } = await sample();
+    const fetch = answer({ text: "I swapped the breadcrumbs." });
+    const said = await t.action(api.voice.hear, { hostKey: k.hostKey, audio, type: "audio/webm;codecs=opus" });
+    expect(said).toMatchObject({ words: "I swapped the breadcrumbs.", heard: { kind: "swapped" } });
+    expect((await dish("Green beans")).onHold).toBe(true);
+    const config = (fetch.mock.calls[0][1].body as FormData).get("config") as Blob;
+    expect(JSON.parse(await config.text()).keyterms_prompt).toContain("breadcrumbs");
+  });
+  test("a wrong link, a wrong format or a long recording never reaches AssemblyAI", async () => {
+    const { t, k } = await sample();
+    const fetch = answer({ text: "x" });
+    await expect(t.action(api.voice.hear, { hostKey: k.inviteKey, audio, type: "audio/webm" })).rejects.toThrow("link is wrong");
+    await expect(t.action(api.voice.hear, { hostKey: k.hostKey, audio, type: "text/html" })).rejects.toThrow("Type it instead");
+    await expect(t.action(api.voice.hear, { hostKey: k.hostKey, audio: new ArrayBuffer(500_000), type: "audio/webm" })).rejects.toThrow("long one");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  test("a failure or silence changes nothing", async () => {
+    const { t, k, dish } = await sample();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    answer({}, 503);
+    await expect(t.action(api.voice.hear, { hostKey: k.hostKey, audio, type: "audio/mp4" })).rejects.toThrow("Type it instead");
+    answer({ text: " " });
+    await expect(t.action(api.voice.hear, { hostKey: k.hostKey, audio, type: "audio/mp4" })).rejects.toThrow("didn't hear any words");
+    expect((await dish("Green beans")).onHold).toBe(false);
   });
 });

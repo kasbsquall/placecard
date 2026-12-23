@@ -91,6 +91,15 @@ describe("hearing a swap", () => {
   test("works without a new product, and with part of a name", () => {
     expect(parseSwap("we changed the dressing", list)).toEqual({ ids: [2], product: null, sure: false });
   });
+  test.each([
+    ["I used Harvest panko instead of the breadcrumbs.", "Harvest panko"],
+    ["We ran out of breadcrumbs, so I used panko.", "panko"],
+    ["I swapped out the breadcrumbs", null],
+    ["We ran out of breadcrumbs, so I used a different one.", null],
+    ["I changed the breadcrumbs to another brand", null],
+  ])("hears it the way people say it: %s", (words, product) => {
+    expect(parseSwap(words, list)).toEqual({ ids: [1], product, sure: true });
+  });
   test("the new product is never taken for the old one", () => {
     expect(parseSwap("I replaced the breadcrumbs with butter", list)?.ids).toEqual([1]);
   });
