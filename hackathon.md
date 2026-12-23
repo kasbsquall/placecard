@@ -13,13 +13,13 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI speech to text)
 - **Started:** 2026-12-22T23:22:18Z
-- **Last updated:** 2026-12-23T22:38:27Z
+- **Last updated:** 2026-12-23T22:52:28Z
 
 ## Partner evidence
 
 - **Convex:** holds the whole rule. Each answer stores the dish version it was written for, and a swap raises that version in the same transaction, so every open card shows the answer as expired. A search result that comes back late is dropped if the ingredient changed again (`convex/schema.ts`, `convex/lib/answers.ts`, `convex/dishes.ts`, `convex/dinners.ts`, `convex/guests.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
 - **Firecrawl:** goes to find the new label. A swap that names its product schedules a web search in the same transaction that expires the answers. The label it finds appears on the table for the cook to compare with the pack. It also reads recipe links (`convex/firecrawl.ts`, `convex/lib/answers.ts`, `convex/lib/webLabel.ts`, `convex/lib/recipe.ts`)
-- **AssemblyAI:** writes down "I swapped the breadcrumbs for Progresso Italian Style" when the cook's hands are full. This table's ingredients go along as expected words (`convex/assemblyai.ts`, `src/lib/recorder.ts`)
+- **AssemblyAI:** writes down "I swapped the breadcrumbs for Progresso Italian Style" when the cook's hands are full. This table's ingredients go along as expected words, and so do products whose labels Firecrawl found and a cook confirmed (`convex/assemblyai.ts`, `src/lib/recorder.ts`)
 
 ## Log
 
@@ -43,3 +43,6 @@ Now the swap fetches its own label. Saying "I swapped the breadcrumbs for Progre
 
 ### 2026-12-23 - 0755b03
 Ran the label search on 12 branded products, using the same rules as the app. It brought a label for 10, and reading them showed what to fix. One maker's page had lost its spaces ("DISTILLEDWHITEVINEGAR"), so a food could hide inside a run of letters: those lists are now refused. Lists that run over several lines are put back together, lists folded behind "Read more" are refused, and a gluten free page no longer answers for the regular product. "Not gluten free" and "egg free range" now count as wheat and egg. If a search never comes back, the table stops waiting after 75 seconds and asks for the pack. Only a label a cook has confirmed is kept for other tables. Convex features: scheduled functions, internal mutations (`eval/search.ts`, `eval/search-first.json`, `convex/lib/webLabel.ts`, `convex/firecrawl.ts`, `convex/dishes.ts`, `convex/lib/foods.ts`).
+
+### 2026-12-23 - 62992bb
+Tested voice against synthetic kitchen noise, up to as loud as the speaker. In 16 clips the swapped ingredient was always understood, but the new brand came out right in only 5 of the 8 that named one ("pico manzano" for Kikkoman panko). Now the products whose labels cooks have confirmed go to AssemblyAI as expected words, and the same clips give 8 of 8. So a label Firecrawl finds for one table helps the next cook be heard. Both products in the test were already confirmed ones, and the voices were synthetic (`convex/assemblyai.ts`).
