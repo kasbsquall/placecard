@@ -45,10 +45,10 @@ test.each([
   ["crackers", 94, 5044, 8742],
   ["chocolate-chips", 22, 138, 462],
   ["margarines", 78, 2377, 6006],
-  ["barbecue-sauces", 92, 3335, 8372],
+  ["barbecue-sauces", 92, 2477, 8372],
   ["broths", 96, 995, 9120],
   ["pestos", 74, 2514, 5402],
-  ["salad-dressings", 95, 5377, 8930],
+  ["salad-dressings", 95, 4915, 8930],
 ])("%s: across %i labels, %i of %i swaps add a major allergen", (kind, count, adding, swaps) => {
   const packs = labels.filter((l) => l.kind === kind).map((l) => MAJOR.filter((food) => finds(l.text, food)));
   const adds = packs.flatMap((before, i) => packs.filter((after, j) => i !== j && after.some((food) => !before.includes(food))));

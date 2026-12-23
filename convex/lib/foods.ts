@@ -35,7 +35,7 @@ export const LOOKALIKES: Partial<Record<Major, string[]>> = {
   sesame: [free("sesame")],
   milk: [free("(?:dairy|milk)"), "non dairy", "(?:cocoa|cacao|shea|pumpkin seed|peanut|almond|cashew|nut|apple|sunflower seed) butter", "(?:coconut|almond|oat|rice|soy|cashew|hemp) milk(?! chocolate)", "coconut cream", "cream of tartar", "butter ?(?:beans?|lettuce)"],
   "tree nuts": [free("(?:tree ?)?nut"), "walnut creek", "tiger nuts?", "water chestnuts?", "(?:monkey|beer) nuts?"],
-  wheat: [free("(?:gluten|wheat)"), "(?:rice|almond|corn|coconut|chickpea|tapioca|potato|oat|cassava|sorghum|millet|buckwheat|soy) flour", "(?:rice|glass|corn) (?:noodles?|pasta)"],
+  wheat: [free("(?:gluten|wheat)"), "(?:rice|almond|corn|coconut|chickpea|tapioca|potato|oat|cassava|sorghum|millet|buckwheat|soy|mustard) flour", "(?:rice|glass|corn) (?:noodles?|pasta)"],
   fish: ["vegan worcestershire"],
 };
 
