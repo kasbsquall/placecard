@@ -64,6 +64,15 @@ export default defineSchema({
     .index("by_dishId", ["dishId"])
     .index("by_dinnerId", ["dinnerId"]),
 
+  // Labels found by barcode in Open Food Facts, kept a week so the same pack isn't fetched twice.
+  products: defineTable({
+    code: v.string(),
+    name: v.string(),
+    text: v.string(),
+    updatedAt: v.number(),
+    fetchedAt: v.number(),
+  }).index("by_code", ["code"]),
+
   answers: defineTable({
     dinnerId: v.id("dinners"),
     dishId: v.id("dishes"),
@@ -72,6 +81,8 @@ export default defineSchema({
     status,
     hits: v.array(hit),
     unread: v.array(v.string()),
+    // The dish version this guest's own phone last showed, so the cook knows who got the news.
+    seen: v.optional(v.number()),
   })
     .index("by_dinnerId", ["dinnerId"])
     .index("by_dishId_and_guestId", ["dishId", "guestId"])

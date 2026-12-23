@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { answerDish, clean, cleanAvoids, dishesOf, guestsOf, LIMITS, newGuestKey, requireHost } from "./lib/table";
-import { limitEdit } from "./limits";
+import { limitEdit, limits } from "./limits";
 
 /** What an invited guest sees before they sit down. */
 export const invite = query({
@@ -48,6 +48,26 @@ export const setAvoids = mutation({
   },
 });
 
+/** The guest's own phone says which version of each dish it is showing. Only real changes are written. */
+export const seen = mutation({
+  args: { guestKey: v.string(), dishes: v.array(v.object({ id: v.id("dishes"), version: v.number() })) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const guest = await ctx.db.query("guests").withIndex("by_guestKey", (q) => q.eq("guestKey", args.guestKey)).unique();
+    if (!guest) return null;
+    const answers = await ctx.db.query("answers").withIndex("by_guestId", (q) => q.eq("guestId", guest._id)).take(LIMITS.dishes);
+    const news = answers.filter((a) => args.dishes.some((d) => d.id === a.dishId && d.version > (a.seen ?? 0)));
+    if (news.length === 0) return null;
+    if (!(await limits.limit(ctx, "seen", { key: guest.dinnerId })).ok) return null;
+    for (const answer of news) {
+      const dish = await ctx.db.get("dishes", answer.dishId);
+      const shown = args.dishes.find((d) => d.id === answer.dishId)!.version;
+      if (dish?.version === shown) await ctx.db.patch("answers", answer._id, { seen: shown });
+    }
+    return null;
+  },
+});
+
 /** Clears a seat: the guest, their list and their answers. Only the cook can. */
 export const remove = mutation({
   args: { hostKey: v.string(), guestId: v.id("guests") },
@@ -83,6 +103,7 @@ export const card = query({
           id: dish._id,
           name: dish.name,
           art: dish.art,
+          version: dish.version,
           lastSwap: dish.lastSwap ?? null,
           answer: answer
             ? { expired: answer.version !== dish.version, status: answer.status, hits: answer.hits, unread: answer.unread }

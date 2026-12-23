@@ -87,6 +87,7 @@ export const table = query({
             status: a.status,
             hits: a.hits,
             unread: a.unread,
+            seen: a.seen === dish.version,
           })),
       })),
     };

@@ -1,4 +1,4 @@
-import { useMutation } from "convex/react";
+import { useAction, useMutation } from "convex/react";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { explain } from "../lib/talk";
@@ -6,6 +6,9 @@ import { explain } from "../lib/talk";
 /** Every line needs its label read unless the cook says it's a plain food with nothing added. */
 export function AddDish({ hostKey, onDone }: { hostKey: string; onDone: () => void }) {
   const add = useMutation(api.dishes.add);
+  const readRecipe = useAction(api.firecrawl.readRecipe);
+  const [link, setLink] = useState("");
+  const [opening, setOpening] = useState(false);
   const [name, setName] = useState("");
   const [lines, setLines] = useState("");
   const [plain, setPlain] = useState<string[]>([]);
@@ -26,9 +29,32 @@ export function AddDish({ hostKey, onDone }: { hostKey: string; onDone: () => vo
     }
   }
 
+  async function open() {
+    setOpening(true);
+    setError("");
+    try {
+      const recipe = await readRecipe({ hostKey, url: link });
+      if (!name.trim()) setName(recipe.name);
+      setLines(recipe.ingredients.join("\n"));
+      setPlain([]);
+    } catch (err) {
+      setError(explain(err));
+    }
+    setOpening(false);
+  }
+
   return (
     <form className="add" onSubmit={submit}>
       <label className="field">Dish <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required autoFocus placeholder="Lemon potatoes" /></label>
+      <div className="recipe">
+        <label className="field" htmlFor="recipe">Cooking from a web page? Paste the link</label>
+        <div className="recipe-row">
+          <input id="recipe" type="url" value={link} onChange={(e) => setLink(e.target.value)} maxLength={500} placeholder="https://" autoComplete="off"
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (link.trim() && !opening) void open(); } }} />
+          <button type="button" className="text-button" disabled={opening || !link.trim()} onClick={open}>{opening ? "Reading the page…" : "Get the ingredients"}</button>
+        </div>
+        <p className="hint">Firecrawl opens the page and we copy its ingredient list below. Check it before you add the dish.</p>
+      </div>
       <label className="field">Ingredients, one per line
         <textarea value={lines} onChange={(e) => setLines(e.target.value)} rows={5} required placeholder={"potatoes\nlemon\nstock cube"} />
       </label>

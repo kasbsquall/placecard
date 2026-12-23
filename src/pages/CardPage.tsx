@@ -5,6 +5,7 @@ import { AvoidPicker } from "../components/AvoidPicker";
 import { GuestCard } from "../components/GuestCard";
 import { fromList, toList, type Avoiding } from "../lib/avoids";
 import { useOffline } from "../lib/offline";
+import { useSeen } from "../lib/seen";
 import { explain } from "../lib/talk";
 import { Gone, Laying } from "./States";
 
@@ -14,6 +15,7 @@ export function CardPage({ guestKey }: { guestKey: string }) {
   const save = useMutation(api.guests.setAvoids);
   const [editing, setEditing] = useState<Avoiding | null>(null);
   const [error, setError] = useState("");
+  useSeen(guestKey, card, offline);
   if (card === undefined) return <Laying />;
   if (card === null) return <Gone />;
 

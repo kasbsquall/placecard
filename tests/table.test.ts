@@ -156,6 +156,73 @@ test("clearing the table deletes everything on it and leaves other dinners alone
   });
 });
 
+test("the cook sees who has seen the news, and it starts over with every change", async () => {
+  const { t, k, dish, card } = await sample();
+  const show = async () => t.mutation(api.guests.seen, { guestKey: k.guestKey, dishes: (await card()).dishes.map(({ id, version }) => ({ id, version })) });
+  const seenBy = async () => (await dish("Green beans")).answers.filter((a) => a.seen).length;
+  await show();
+  expect(await seenBy()).toBe(1);
+  const old = (await card()).dishes.map(({ id, version }) => ({ id, version }));
+  await t.mutation(api.dishes.say, { hostKey: k.hostKey, sentence: "I swapped the breadcrumbs" });
+  await t.mutation(api.guests.seen, { guestKey: k.guestKey, dishes: old });
+  expect(await seenBy()).toBe(0);
+  await show();
+  expect(await seenBy()).toBe(1);
+  const crumbs = (await dish("Green beans")).ingredients[0];
+  await t.mutation(api.dishes.readLabel, { hostKey: k.hostKey, ingredientId: crumbs.id, swaps: 1, text: "rice" });
+  expect(await seenBy()).toBe(0);
+});
+
+describe("barcodes", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const entry = { product: { product_name: "Panko", brands: "Acme, Acme US", lang: "en", ingredients_text: "wheat flour, _milk_, salt", allergens_tags: ["en:gluten", "en:milk", "fr:lait"], traces_tags: ["en:sesame-seeds"], last_modified_t: 1700000000 } };
+  const stub = (body: object, status = 200) => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify(body), { status }));
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  };
+  test("brings back the label with its allergen notes, once per pack", async () => {
+    const { t, k } = await sample();
+    const fetch = stub(entry);
+    const label = await t.action(api.barcodes.find, { hostKey: k.hostKey, barcode: "0 41196 91075 9" });
+    expect(label).toMatchObject({ name: "Acme Panko", text: "wheat flour, milk, salt.\nContains: gluten, milk.\nMay contain: sesame seeds." });
+    await t.action(api.barcodes.find, { hostKey: k.hostKey, barcode: label.code });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+  test("refuses a misread number, another language, or no list at all", async () => {
+    const { t, k } = await sample();
+    const fetch = stub({ product: { ...entry.product, lang: "fr" } });
+    await expect(t.action(api.barcodes.find, { hostKey: k.hostKey, barcode: "041196910758" })).rejects.toThrow("doesn't add up");
+    expect(fetch).not.toHaveBeenCalled();
+    await expect(t.action(api.barcodes.find, { hostKey: k.hostKey, barcode: "041196910759" })).rejects.toThrow("in English");
+    stub({ status: 0 }, 404);
+    await expect(t.action(api.barcodes.find, { hostKey: k.hostKey, barcode: "041196910759" })).rejects.toThrow("Copy the label");
+  });
+});
+
+describe("recipes", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const page = (data: object) => `<html><script type="application/ld+json">{bad</script><script type="application/ld+json">${JSON.stringify(data)}</script></html>`;
+  test("finds the recipe on a page and never adds a dish by itself", async () => {
+    const { t, k, table } = await sample();
+    const data = { "@graph": [{ "@type": "WebPage" }, { "@type": ["Recipe"], name: "Lasagne &amp; salad", recipeIngredient: ["1 tbsp olive oil", "2 x 400g cans chopped tomatoes", "½ cup butter, melted"] }] };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ data: { rawHtml: page(data) } }))));
+    const recipe = await t.action(api.firecrawl.readRecipe, { hostKey: k.hostKey, url: "https://example.com/lasagne" });
+    expect(recipe).toEqual({ name: "Lasagne & salad", ingredients: ["olive oil", "chopped tomatoes", "butter"] });
+    expect((await table()).dishes).toHaveLength(5);
+  });
+  test("refuses links that aren't web pages, and pages with no recipe", async () => {
+    const { t, k } = await sample();
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ data: { rawHtml: page({ name: "News" }) } })));
+    vi.stubGlobal("fetch", fetch);
+    for (const url of ["ftp://example.com", "localhost", "http://localhost/x", "javascript:alert(1)"]) {
+      await expect(t.action(api.firecrawl.readRecipe, { hostKey: k.hostKey, url })).rejects.toThrow("full link");
+    }
+    expect(fetch).not.toHaveBeenCalled();
+    await expect(t.action(api.firecrawl.readRecipe, { hostKey: k.hostKey, url: "https://example.com" })).rejects.toThrow("couldn't find an ingredient list");
+  });
+});
+
 describe("voice", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -172,7 +239,7 @@ describe("voice", () => {
   test("spoken words follow the same rules as typed ones, with this table's ingredients as hints", async () => {
     const { t, k, dish } = await sample();
     const fetch = answer({ text: "I swapped the breadcrumbs." });
-    const said = await t.action(api.voice.hear, { hostKey: k.hostKey, audio, type: "audio/webm;codecs=opus" });
+    const said = await t.action(api.assemblyai.hear, { hostKey: k.hostKey, audio, type: "audio/webm;codecs=opus" });
     expect(said).toMatchObject({ words: "I swapped the breadcrumbs.", heard: { kind: "swapped" } });
     expect((await dish("Green beans")).onHold).toBe(true);
     const config = (fetch.mock.calls[0][1].body as FormData).get("config") as Blob;
@@ -181,18 +248,18 @@ describe("voice", () => {
   test("a wrong link, a wrong format or a long recording never reaches AssemblyAI", async () => {
     const { t, k } = await sample();
     const fetch = answer({ text: "x" });
-    await expect(t.action(api.voice.hear, { hostKey: k.inviteKey, audio, type: "audio/webm" })).rejects.toThrow("link is wrong");
-    await expect(t.action(api.voice.hear, { hostKey: k.hostKey, audio, type: "text/html" })).rejects.toThrow("Type it instead");
-    await expect(t.action(api.voice.hear, { hostKey: k.hostKey, audio: new ArrayBuffer(500_000), type: "audio/webm" })).rejects.toThrow("long one");
+    await expect(t.action(api.assemblyai.hear, { hostKey: k.inviteKey, audio, type: "audio/webm" })).rejects.toThrow("link is wrong");
+    await expect(t.action(api.assemblyai.hear, { hostKey: k.hostKey, audio, type: "text/html" })).rejects.toThrow("Type it instead");
+    await expect(t.action(api.assemblyai.hear, { hostKey: k.hostKey, audio: new ArrayBuffer(500_000), type: "audio/webm" })).rejects.toThrow("long one");
     expect(fetch).not.toHaveBeenCalled();
   });
   test("a failure or silence changes nothing", async () => {
     const { t, k, dish } = await sample();
     vi.spyOn(console, "error").mockImplementation(() => {});
     answer({}, 503);
-    await expect(t.action(api.voice.hear, { hostKey: k.hostKey, audio, type: "audio/mp4" })).rejects.toThrow("Type it instead");
+    await expect(t.action(api.assemblyai.hear, { hostKey: k.hostKey, audio, type: "audio/mp4" })).rejects.toThrow("Type it instead");
     answer({ text: " " });
-    await expect(t.action(api.voice.hear, { hostKey: k.hostKey, audio, type: "audio/mp4" })).rejects.toThrow("didn't hear any words");
+    await expect(t.action(api.assemblyai.hear, { hostKey: k.hostKey, audio, type: "audio/mp4" })).rejects.toThrow("didn't hear any words");
     expect((await dish("Green beans")).onHold).toBe(false);
   });
 });

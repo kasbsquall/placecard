@@ -72,6 +72,7 @@ export function DishDetail({ hostKey, dish, guests, onRead, onSwapped }: {
                       </>
                     )
                     : a.status === "unread" ? `Nobody has read the ${list(a.unread)}` : CLEAR}
+                  {a && dish.lastSwap && <span className="hint">{a.seen ? "Seen on their card" : "Not seen on their card yet"}</span>}
                 </dd>
               </div>
             );

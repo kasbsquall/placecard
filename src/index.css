@@ -81,6 +81,7 @@ textarea { resize: vertical; }
 .place[aria-pressed="true"] { translate: 0 -5px; outline: 2px solid var(--paper); outline-offset: 4px; }
 .place strong { font: 600 1.25rem/1.15 var(--serif); }
 .place span { font-size: 0.9375rem; color: var(--ink-soft); }
+.place small { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; font-size: 0.875rem; color: var(--ink-soft); }
 .place em { position: absolute; top: calc(100% - 0.45rem); left: 50%; translate: -50% 0; width: max-content; padding: 0.1rem 0.55rem; box-shadow: var(--cast); border-radius: 2px; background: var(--paprika); color: var(--paper); font-style: normal; font-size: 0.875rem; }
 
 .dishes { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 0.75rem clamp(0.75rem, 2vw, 2rem); align-items: center; align-content: center; justify-items: center; }
@@ -184,6 +185,12 @@ input[type="checkbox"] { width: 1.15rem; height: 1.15rem; }
 .bag-label mark svg { position: absolute; inset: -0.18em -0.25em; width: calc(100% + 0.5em); height: calc(100% + 0.36em); overflow: visible; pointer-events: none; animation: ring 280ms var(--out) both; animation-delay: calc(180ms + var(--i) * 140ms); }
 .bag-label mark path { fill: none; stroke: var(--paprika); stroke-width: 2.5; stroke-linecap: round; }
 .reading-side { display: grid; justify-items: start; gap: 1rem; }
+.barcode { display: grid; justify-items: start; gap: 0.5rem; width: 100%; padding-top: 1rem; border-top: 1px solid var(--line); }
+.barcode-row, .recipe-row { display: flex; align-items: center; gap: 0.75rem; width: 100%; }
+.recipe-row .text-button { flex: none; }
+.barcode-row .icon-button { flex: none; width: 2.75rem; height: 2.75rem; color: var(--green); }
+.scanner { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); background: var(--linen-deep); }
+.recipe { display: grid; gap: 0.35rem; width: 100%; }
 .before { color: var(--ink-soft); }
 .before b { display: block; color: var(--ink); font-weight: 600; }
 .flagged { width: 100%; }
@@ -246,6 +253,7 @@ form.card .button { justify-self: start; }
   .note { min-height: 0; grid-column: 1 / -1; order: -1; width: 100%; }
   .dish { padding: 0; }
   .tag { position: relative; left: auto; translate: none; margin: -1.1rem auto 0; padding: 0.4rem 0.55rem; }
+  .recipe-row { flex-wrap: wrap; gap: 0.25rem 0.75rem; }
   .reading { grid-template-columns: 1fr; }
   .bag { min-height: 15rem; padding: 1.5rem 1rem; }
   .home-salad, .home-gravy { display: none; }

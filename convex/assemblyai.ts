@@ -1,9 +1,8 @@
 import { ConvexError, v, type Infer } from "convex/values";
 import { api, internal } from "./_generated/api";
-import { action, internalMutation } from "./_generated/server";
+import { action, internalQuery } from "./_generated/server";
 import { heard } from "./dishes";
-import { LIMITS, requireHost } from "./lib/table";
-import { limits } from "./limits";
+import { LIMITS } from "./lib/table";
 
 const TRANSCRIBE = "https://sync.assemblyai.com/v1/transcribe";
 /** What phones and laptops record. AssemblyAI takes them as they are. */
@@ -27,7 +26,8 @@ export const hear = action({
     const key = process.env.ASSEMBLYAI_API_KEY;
     if (!key) throw typeInstead("Voice isn't available right now.");
 
-    const keyterms = await ctx.runMutation(internal.voice.begin, { hostKey });
+    const dinnerId = await ctx.runMutation(internal.limits.spend, { hostKey, on: "voice" });
+    const keyterms = await ctx.runQuery(internal.assemblyai.expectedWords, { dinnerId });
     const form = new FormData();
     const config = { language_codes: ["en"], prompt: "A home cook says which ingredient they swapped.", keyterms_prompt: keyterms };
     form.append("config", new Blob([JSON.stringify(config)], { type: "application/json" }));
@@ -52,17 +52,14 @@ export const hear = action({
   },
 });
 
-/** Checks the cook's link and the limits before any audio is paid for, and lists the words to expect. */
-export const begin = internalMutation({
-  args: { hostKey: v.string() },
+/** The ingredients on this table, so "Harvest panko" isn't heard as something else. */
+export const expectedWords = internalQuery({
+  args: { dinnerId: v.id("dinners") },
   returns: v.array(v.string()),
-  handler: async (ctx, { hostKey }) => {
-    const dinner = await requireHost(ctx, hostKey);
-    await limits.limit(ctx, "voice", { key: dinner._id, throws: true });
-    await limits.limit(ctx, "allVoice", { throws: true });
+  handler: async (ctx, { dinnerId }) => {
     const ingredients = await ctx.db
       .query("ingredients")
-      .withIndex("by_dinnerId", (q) => q.eq("dinnerId", dinner._id))
+      .withIndex("by_dinnerId", (q) => q.eq("dinnerId", dinnerId))
       .take(LIMITS.dishes * LIMITS.ingredients);
     return [...new Set(ingredients.map((i) => i.name))].slice(0, 100);
   },

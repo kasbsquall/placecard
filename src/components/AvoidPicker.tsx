@@ -1,5 +1,5 @@
 import { CheckIcon } from "@phosphor-icons/react";
-import { MAJOR } from "../../convex/lib/reading";
+import { MAJOR } from "../../convex/lib/foods";
 import type { Avoiding } from "../lib/avoids";
 
 export function AvoidPicker({ value, onChange }: { value: Avoiding; onChange: (v: Avoiding) => void }) {

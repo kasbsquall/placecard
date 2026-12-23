@@ -1,7 +1,9 @@
+import { v } from "convex/values";
 import { HOUR, MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
 import { components } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import type { MutationCtx } from "./_generated/server";
+import { internalMutation, type MutationCtx } from "./_generated/server";
+import { requireHost } from "./lib/table";
 
 /** Nobody signs in, so these caps protect the free demo as a whole and each dinner on its own. */
 export const limits = new RateLimiter(components.rateLimiter, {
@@ -10,6 +12,12 @@ export const limits = new RateLimiter(components.rateLimiter, {
   hostEdit: { kind: "token bucket", rate: 60, period: MINUTE, capacity: 40 },
   voice: { kind: "token bucket", rate: 10, period: MINUTE, capacity: 6 },
   allVoice: { kind: "token bucket", rate: 200, period: HOUR, capacity: 60 },
+  recipe: { kind: "token bucket", rate: 4, period: MINUTE, capacity: 4 },
+  allRecipe: { kind: "token bucket", rate: 60, period: HOUR, capacity: 20 },
+  barcode: { kind: "token bucket", rate: 10, period: MINUTE, capacity: 8 },
+  // Open Food Facts asks for no more than 15 lookups a minute.
+  allBarcode: { kind: "token bucket", rate: 12, period: MINUTE, capacity: 12 },
+  seen: { kind: "token bucket", rate: 120, period: MINUTE, capacity: 60 },
   guestEdit: { kind: "token bucket", rate: 30, period: MINUTE, capacity: 30 },
 });
 
@@ -18,3 +26,17 @@ export async function limitEdit(ctx: MutationCtx, name: "hostEdit" | "guestEdit"
   await limits.limit(ctx, name, { key: dinnerId, throws: true });
   await limits.limit(ctx, "allEdits", { throws: true });
 }
+
+const WHOLE = { voice: "allVoice", recipe: "allRecipe", barcode: "allBarcode" } as const;
+
+/** Checks the cook's link, then both allowances, before an action calls another company's service. */
+export const spend = internalMutation({
+  args: { hostKey: v.string(), on: v.union(v.literal("voice"), v.literal("recipe"), v.literal("barcode")) },
+  returns: v.id("dinners"),
+  handler: async (ctx, { hostKey, on }) => {
+    const dinner = await requireHost(ctx, hostKey);
+    await limits.limit(ctx, on, { key: dinner._id, throws: true });
+    await limits.limit(ctx, WHOLE[on], { throws: true });
+    return dinner._id;
+  },
+});

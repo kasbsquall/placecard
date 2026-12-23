@@ -17,7 +17,7 @@ export function Note({ table, hostKey, onRead, onAdd, onCard }: {
 }) {
   const say = useMutation(api.dishes.say);
   const swap = useMutation(api.dishes.swap);
-  const hear = useAction(api.voice.hear);
+  const hear = useAction(api.assemblyai.hear);
   const undo = useMutation(api.dishes.undoSwap);
   const [sentence, setSentence] = useState("");
   const [which, setWhich] = useState<Which | null>(null);

@@ -1,4 +1,4 @@
-import { MAJOR } from "../../convex/lib/reading";
+import { MAJOR } from "../../convex/lib/foods";
 
 export type Avoiding = { picked: string[]; other: string };
 export const toList = ({ picked, other }: Avoiding) => [...picked, ...other.split(/[,;/&]|\band\b/i).map((w) => w.trim()).filter(Boolean)];

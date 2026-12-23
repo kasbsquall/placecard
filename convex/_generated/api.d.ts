@@ -8,16 +8,21 @@
  * @module
  */
 
+import type * as assemblyai from "../assemblyai.js";
+import type * as barcodes from "../barcodes.js";
 import type * as crons from "../crons.js";
 import type * as dinners from "../dinners.js";
 import type * as dishes from "../dishes.js";
+import type * as firecrawl from "../firecrawl.js";
 import type * as guests from "../guests.js";
+import type * as lib_barcode from "../lib/barcode.js";
+import type * as lib_foods from "../lib/foods.js";
 import type * as lib_reading from "../lib/reading.js";
+import type * as lib_recipe from "../lib/recipe.js";
 import type * as lib_sample from "../lib/sample.js";
 import type * as lib_swapSentence from "../lib/swapSentence.js";
 import type * as lib_table from "../lib/table.js";
 import type * as limits from "../limits.js";
-import type * as voice from "../voice.js";
 
 import type {
   ApiFromModules,
@@ -26,16 +31,21 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  assemblyai: typeof assemblyai;
+  barcodes: typeof barcodes;
   crons: typeof crons;
   dinners: typeof dinners;
   dishes: typeof dishes;
+  firecrawl: typeof firecrawl;
   guests: typeof guests;
+  "lib/barcode": typeof lib_barcode;
+  "lib/foods": typeof lib_foods;
   "lib/reading": typeof lib_reading;
+  "lib/recipe": typeof lib_recipe;
   "lib/sample": typeof lib_sample;
   "lib/swapSentence": typeof lib_swapSentence;
   "lib/table": typeof lib_table;
   limits: typeof limits;
-  voice: typeof voice;
 }>;
 
 /**

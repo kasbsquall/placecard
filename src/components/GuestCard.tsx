@@ -2,9 +2,9 @@ import { ClockCountdownIcon, EyeSlashIcon, MagnifyingGlassIcon, WarningDiamondIc
 import { Fragment } from "react";
 import { picture } from "../lib/picture";
 import { CLEAR, list, timeOf } from "../lib/talk";
-import type { Card, Hit } from "../lib/types";
+import type { CardView, Hit } from "../lib/types";
 
-type Row = Card["dishes"][number];
+type Row = CardView["dishes"][number];
 const rank = ({ answer }: Row) => (!answer || answer.expired ? 0 : answer.status === "found" ? 1 : answer.status === "unread" ? 2 : 3);
 const old = (a: NonNullable<Row["answer"]>) =>
   a.status === "found" ? list(a.hits.map((h) => `${h.avoid} in “${h.quote}”`)) : a.status === "unread" ? "Not read yet" : CLEAR;
@@ -46,7 +46,7 @@ function Answer({ row }: { row: Row }) {
 }
 
 /** One guest's own card. The dish that just changed is always at the top. */
-export function GuestCard({ card, offline, children }: { card: Card; offline?: boolean; children?: React.ReactNode }) {
+export function GuestCard({ card, offline, children }: { card: CardView; offline?: boolean; children?: React.ReactNode }) {
   return (
     <article className="card" aria-label={`${card.name}'s card`}>
       <header>

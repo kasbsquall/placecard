@@ -3,7 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { answerFor } from "./reading";
 
-export const LIMITS = { guests: 12, dishes: 12, ingredients: 20, avoids: 12, name: 60, label: 3000 };
+export const LIMITS = { guests: 12, dishes: 12, ingredients: 30, avoids: 12, name: 60, label: 3000 };
 export const DAY = 24 * 60 * 60 * 1000;
 
 const fail = (message: string) => new ConvexError(message);
@@ -76,11 +76,11 @@ export async function answerDish(ctx: MutationCtx, dishId: Id<"dishes">, only?: 
   const read = (await ingredientsOf(ctx, dishId)).map((i) => ({ id: i._id, name: i.name, text: i.text }));
   for (const guest of only ? [only] : await guestsOf(ctx, dish.dinnerId)) {
     const verdict = answerFor(guest.avoids, read);
-    const answer = { dinnerId: dish.dinnerId, dishId, guestId: guest._id, version: dish.version, ...verdict };
-    const old = await ctx.db
+        const old = await ctx.db
       .query("answers")
       .withIndex("by_dishId_and_guestId", (q) => q.eq("dishId", dishId).eq("guestId", guest._id))
       .unique();
+    const answer = { dinnerId: dish.dinnerId, dishId, guestId: guest._id, version: dish.version, ...verdict, seen: old?.seen };
     if (old) await ctx.db.replace("answers", old._id, answer);
     else await ctx.db.insert("answers", answer);
   }

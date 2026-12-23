@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { answerFor, findIn } from "../convex/lib/reading";
+import { realBarcode } from "../convex/lib/barcode";
+import { ingredientName } from "../convex/lib/recipe";
 import { parseSwap } from "../convex/lib/swapSentence";
 
 const quotes = (text: string, avoid: string) => findIn(text, avoid).map((s) => s.quote);
@@ -110,4 +112,17 @@ describe("hearing a swap", () => {
     expect(parseSwap(words, list)?.sure).toBe(false);
   });
   test("ignores talk that isn't a swap", () => expect(parseSwap("the breadcrumbs look great", list)).toBeNull());
+});
+
+describe("recipe lines", () => {
+  test.each([
+    ["2 garlic cloves finely chopped", "garlic cloves finely chopped"], ["500g beef mince", "beef mince"], ["1 1/2 cups all-purpose flour", "all-purpose flour"],
+    ["125g ball mozzarella roughly torn", "mozzarella roughly torn"], ["large handful basil leaves torn (optional)", "basil leaves torn"],
+    ["1/2 teaspoon Worcestershire sauce", "Worcestershire sauce"], ["salt", "salt"], ["2 large eggs, beaten", "eggs"], ["1 (14 oz) can coconut milk", "coconut milk"], ["400ml/14fl oz milk", "oz milk"],
+  ])("%s is %s", (line, name) => expect(ingredientName(line)).toBe(name));
+});
+
+test("barcodes are checked like a till does", () => {
+  for (const code of ["041196910759", "0041196910759", "96385074", "4006381333931"]) expect(realBarcode(code)).toBe(code);
+  for (const code of ["041196910758", "123", "abc", "0411969107590000"]) expect(realBarcode(code)).toBeNull();
 });

@@ -12,4 +12,5 @@ export function explain(error: unknown): string {
 export const CLEAR = "Not found in what we read";
 export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const list = (words: string[]) => new Intl.ListFormat("en", { type: "conjunction" }).format(words);
+export const dayOf = (at: number) => new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(at);
 export const timeOf = (at: number) => new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" }).format(at);

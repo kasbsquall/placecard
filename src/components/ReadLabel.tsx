@@ -2,8 +2,9 @@ import { useMutation } from "convex/react";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { play } from "../lib/sound";
-import { explain, list } from "../lib/talk";
+import { dayOf, explain, list } from "../lib/talk";
 import type { Dish, Guest, Ingredient } from "../lib/types";
+import { Barcode } from "./Barcode";
 import { Label } from "./Label";
 
 const SAMPLE_LABEL = "enriched wheat flour, sesame seeds, whey (milk), salt";
@@ -15,6 +16,7 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
   const read = useMutation(api.dishes.readLabel);
   const canSample = sample && dish.art === "beans";
   const [text, setText] = useState("");
+  const [found, setFound] = useState<{ name: string; updatedAt: number } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -68,7 +70,7 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
           ) : (
             <p>Nothing on this label names what your guests avoid. That covers only the words you gave us.</p>
           )}
-          {guests.length > 0 && <p>{list(guests.map((g) => g.name))} can see the new answer now.</p>}
+          {guests.length > 0 && <p aria-live="polite">{news(dish, guests)}</p>}
           <button type="button" className="button" onClick={onDone}>Back to the table</button>
         </div>
       </div>
@@ -76,23 +78,37 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
   }
 
   return (
-    <form className="reading" onSubmit={submit}>
-      <div className="bag">
+    <div className="reading">
+      <form id="label" className="bag" onSubmit={submit}>
         <div className="bag-label">
           <label htmlFor="label-text"><b>Ingredients:</b></label>
-          <textarea id="label-text" value={text} onChange={(e) => setText(e.target.value)} rows={6} maxLength={3000} required
+          <textarea id="label-text" value={text} onChange={(e) => { setText(e.target.value); if (!e.target.value) setFound(null); }} rows={6} maxLength={3000} required
             placeholder="Copy the list from the pack, word for word" />
         </div>
-      </div>
+      </form>
       <div className="reading-side">
         {ingredient.previousText && <p className="before"><b>Before the swap</b>{ingredient.previousText}</p>}
         <p>Copy everything, including any “Contains” line. We only check the words you give us.</p>
+        {found && (
+          <p role="status"><b>{found.name}</b>, from Open Food Facts{found.updatedAt > 0 && `, last edited ${dayOf(found.updatedAt)}`}. People type these in, and recipes change. Check every word against your pack first.</p>
+        )}
         {canSample && (
-          <button type="button" className="text-button" onClick={() => setText(SAMPLE_LABEL)}>Fill in the made-up sample label</button>
+          <button type="button" className="text-button" onClick={() => { setText(SAMPLE_LABEL); setFound(null); }}>Fill in the made-up sample label</button>
         )}
         {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" className="button" disabled={busy || !text.trim()}>{busy ? "Reading…" : "Read this label"}</button>
+        <button type="submit" form="label" className="button" disabled={busy || !text.trim()}>{busy ? "Reading…" : found ? "It matches my pack. Read it" : "Read this label"}</button>
+        <Barcode hostKey={hostKey} onFound={(label) => { setFound(label); setText(label.text); setError(""); }} />
       </div>
-    </form>
+    </div>
   );
+}
+
+/** Who already has the new answer in front of them, and who still needs telling in person. */
+function news(dish: Dish, guests: Guest[]) {
+  const saw = guests.filter((g) => dish.answers.some((a) => a.guestId === g.id && a.seen));
+  const rest = guests.filter((g) => !saw.includes(g)).map((g) => g.name);
+  return [
+    saw.length > 0 && `${list(saw.map((g) => g.name))} ${saw.length === 1 ? "has" : "have"} the new answer on screen.`,
+    rest.length > 0 && `${list(rest)} ${rest.length === 1 ? "hasn't" : "haven't"} seen it yet.`,
+  ].filter(Boolean).join(" ");
 }
