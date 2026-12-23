@@ -12,7 +12,7 @@ When an ingredient changes, every answer for that dish expires on every guest's 
 
 We compared real US labels from Open Food Facts. Between two different packs of breadcrumbs, the second one names a major allergen the first didn't in 3,013 of 6,806 ordered pairs (44%, 83 labels). For Worcestershire sauce it's 1,794 of 3,782 (47%, 62 labels).
 
-On 696 labels of nine kinds of product, our rules find 746 of the 766 allergens listed for them in the ingredient list alone. We read the other 20: the ingredient list doesn't name the food, only the pack's "Contains" line does. That's why the app asks for that line too. With it, all 766 are found. The first run also caught a real gap, a pesto that spells "cashewnuts" and "pinenuts" as one word, and we fixed it.
+On 696 labels of nine kinds of product, our rules find 746 of the 766 allergens listed for them in the ingredient list alone. We read the other 20: their ingredient list never names the food. That's why the app asks for the pack's "Contains" line too, and why a barcode lookup brings the listed allergens along. With those added, all 766 are found. The first run also caught a real gap, a pesto that spells "cashewnuts" and "pinenuts" as one word, and we fixed it.
 
 These are pairs of labels, not shopping trips. Open Food Facts works out part of its allergen lists from the same text, so this isn't an independent lab test. The numbers are checked by `npm test` (`tests/labels.test.ts`).
 

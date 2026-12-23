@@ -15,7 +15,7 @@ const listed = labels.flatMap((l) => [...new Set(l.allergens.map((t) => TAGS[t])
 const finds = (text: string, food: string) => findIn(text, food).length > 0;
 
 test("finds 746 of 766 listed allergens in the ingredient lists alone", () => {
-  // We read the other 20: their ingredient list doesn't name the food. Only the pack's "Contains" line does.
+  // We read the other 20: their ingredient list never names the food.
   expect([listed.filter((l) => finds(l.text, l.food)).length, listed.length, labels.length]).toEqual([746, 766, 696]);
 });
 
