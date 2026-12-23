@@ -46,6 +46,7 @@ export function Home() {
         <p className="brand">Placecard</p>
         <h1>You swapped the breadcrumbs. Maya's answer just expired.</h1>
         <p>A live table for dinners with food allergies. Every answer quotes the label it came from. Change one ingredient and that dish goes on hold, on every guest's phone, until someone reads the new label.</p>
+        <p className="home-fact"><strong>44%</strong> <span>of the time, a different pack of breadcrumbs names an allergen the first one didn't. We compared 83 real US labels.</span></p>
         {own ? (
           <form onSubmit={mine} className="home-form">
             <label className="field">Dinner <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} required autoFocus placeholder="Friday at ours" /></label>

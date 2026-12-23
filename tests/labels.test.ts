@@ -1,0 +1,43 @@
+import { expect, test } from "vitest";
+import labels from "../eval/labels.json";
+import { labelFrom } from "../convex/lib/barcode";
+import { MAJOR, type Major } from "../convex/lib/foods";
+import { findIn } from "../convex/lib/reading";
+
+// 696 real US labels from Open Food Facts (Open Database License), fetched by eval/fetch.py.
+// Each product there has a list of allergens, partly worked out from its text and partly typed
+// in from the pack. Our rules are checked against those lists. Wheat is left out: they list gluten.
+const TAGS: Record<string, Major> = {
+  "en:milk": "milk", "en:eggs": "eggs", "en:fish": "fish", "en:crustaceans": "shellfish", "en:molluscs": "shellfish",
+  "en:nuts": "tree nuts", "en:peanuts": "peanuts", "en:soybeans": "soy", "en:sesame-seeds": "sesame",
+};
+const listed = labels.flatMap((l) => [...new Set(l.allergens.map((t) => TAGS[t]).filter(Boolean))].map((food) => ({ ...l, food })));
+const finds = (text: string, food: string) => findIn(text, food).length > 0;
+
+test("finds 746 of 766 listed allergens in the ingredient lists alone", () => {
+  // We read the other 20: their ingredient list doesn't name the food. Only the pack's "Contains" line does.
+  expect([listed.filter((l) => finds(l.text, l.food)).length, listed.length, labels.length]).toEqual([746, 766, 696]);
+});
+
+test("finds all 766 once the listed allergens come along, as a barcode lookup brings them", () => {
+  const whole = (l: (typeof labels)[number]) => labelFrom({ product: { product_name: l.name, ingredients_text_en: l.text, allergens_tags: l.allergens } });
+  const kept = listed.filter((l) => whole(l));
+  expect(kept.filter((l) => finds(whole(l)!.text, l.food)).length).toBe(kept.length);
+  expect(kept.length).toBe(766);
+});
+
+test.each([
+  ["breadcrumbs", 83, 3013, 6806],
+  ["worcestershire-sauces", 62, 1794, 3782],
+  ["crackers", 94, 5032, 8742],
+  ["chocolate-chips", 22, 149, 462],
+  ["margarines", 78, 2406, 6006],
+  ["barbecue-sauces", 92, 3345, 8372],
+  ["broths", 96, 995, 9120],
+  ["pestos", 74, 2565, 5402],
+  ["salad-dressings", 95, 5377, 8930],
+])("%s: across %i labels, %i of %i swaps add a major allergen", (kind, count, adding, swaps) => {
+  const packs = labels.filter((l) => l.kind === kind).map((l) => MAJOR.filter((food) => finds(l.text, food)));
+  const adds = packs.flatMap((before, i) => packs.filter((after, j) => i !== j && after.some((food) => !before.includes(food))));
+  expect([packs.length, adds.length, packs.length * (packs.length - 1)]).toEqual([count, adding, swaps]);
+});
