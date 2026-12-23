@@ -52,7 +52,7 @@ export const hear = action({
   },
 });
 
-/** The ingredients on this table, so "Harvest panko" isn't heard as something else. */
+/** The ingredients on this table, and products whose labels cooks have confirmed, so "Kikkoman panko" isn't heard as something else in a loud kitchen. */
 export const expectedWords = internalQuery({
   args: { dinnerId: v.id("dinners") },
   returns: v.array(v.string()),
@@ -61,6 +61,7 @@ export const expectedWords = internalQuery({
       .query("ingredients")
       .withIndex("by_dinnerId", (q) => q.eq("dinnerId", dinnerId))
       .take(LIMITS.dishes * LIMITS.ingredients);
-    return [...new Set(ingredients.map((i) => i.name))].slice(0, 100);
+    const products = await ctx.db.query("webLabels").withIndex("by_fetchedAt").order("desc").take(30);
+    return [...new Set([...ingredients.map((i) => i.name).slice(0, 70), ...products.map((p) => p.search.replace(/\b[a-z]/g, (c) => c.toUpperCase()))])];
   },
 });
