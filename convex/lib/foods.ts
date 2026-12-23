@@ -25,8 +25,13 @@ export const FAMILY: Record<Major, string[]> = {
 
 /** Phrases that contain a listed word but aren't that food. Hidden from that allergen only. */
 export const LOOKALIKES: Partial<Record<Major, string[]>> = {
+  eggs: ["egg free"],
+  shellfish: ["shellfish free"],
+  peanuts: ["(?:peanut|nut) free"],
+  soy: ["soy free"],
+  sesame: ["sesame free"],
   milk: ["(?:dairy|milk) free", "non dairy", "(?:cocoa|cacao|shea|pumpkin seed|peanut|almond|cashew|nut|apple|sunflower seed) butter", "(?:coconut|almond|oat|rice|soy|cashew|hemp) milk(?! chocolate)", "coconut cream", "cream of tartar", "butter ?(?:beans?|lettuce)"],
-  "tree nuts": ["walnut creek", "tiger nuts?", "water chestnuts?", "(?:monkey|beer) nuts?"],
+  "tree nuts": ["(?:tree ?)?nut free", "walnut creek", "tiger nuts?", "water chestnuts?", "(?:monkey|beer) nuts?"],
   wheat: ["(?:gluten|wheat) free", "(?:rice|almond|corn|coconut|chickpea|tapioca|potato|oat|cassava|sorghum|millet|buckwheat|soy) flour", "(?:rice|glass|corn) (?:noodles?|pasta)"],
   fish: ["vegan worcestershire"],
 };

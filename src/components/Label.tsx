@@ -22,7 +22,7 @@ export function Label({ text, hits }: { text: string; hits: Hit[] }) {
   });
   parts.push(text.slice(at));
   return (
-    <div className="bag">
+    <div className={`bag ${text.length > 260 ? "bag-long" : ""}`}>
       <p className="bag-label"><b>Ingredients:</b> {parts}</p>
     </div>
   );

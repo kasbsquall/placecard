@@ -132,7 +132,7 @@ test("barcodes are checked like a till does", () => {
 describe("a label that names only the family", () => {
   test.each([["cashews", "Contains: tree nuts"], ["walnuts", "contains nuts"], ["salmon", "Contains: fish"], ["shrimp", "Contains: crustacean shellfish"], ["whey", "Contains: milk"],
     ["celiac", "wheat flour"], ["celiac", "malted barley"], ["mayo", "Contains: egg"]])("%s is flagged by %s", (avoid, text) => expect(findIn(text, avoid)).toHaveLength(1));
-  test.each([["cashews", "almonds, coconut"], ["salmon", "tuna"], ["cashews", "nutmeg"], ["whey", "coconut milk"], ["milk", "dairy-free spread"], ["wheat", "gluten free oats"]])("%s isn't flagged by %s", (avoid, text) => expect(findIn(text, avoid)).toHaveLength(0));
+  test.each([["cashews", "almonds, coconut"], ["salmon", "tuna"], ["cashews", "nutmeg"], ["whey", "coconut milk"], ["milk", "dairy-free spread"], ["wheat", "gluten free oats"], ["eggs", "egg-free Caesar dressing"], ["peanuts", "nut-free bakery"]])("%s isn't flagged by %s", (avoid, text) => expect(findIn(text, avoid)).toHaveLength(0));
   test("what guests type around a food is dropped", () => expect(cleanAvoids(["Nut allergy", "allergic to shrimp", "celiac disease", "lactose intolerant"])).toEqual(["nut", "shrimp", "celiac", "lactose"]));
 });
 

@@ -84,7 +84,7 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
 
   return (
     <div className="reading">
-      <form id="label" className="bag" onSubmit={submit}>
+      <form id="label" className={`bag ${text.length > 260 ? "bag-long" : ""}`} onSubmit={submit}>
         <div className="bag-label">
           <label htmlFor="label-text"><b>Ingredients:</b></label>
           <textarea id="label-text" value={text} onChange={(e) => { setText(e.target.value); if (!e.target.value) setFound(null); }} rows={6} maxLength={3000} readOnly={looking} required
@@ -102,7 +102,7 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
         {found && (
           <p role="status"><b>{found.name}</b>, from Open Food Facts{found.updatedAt > 0 && `, last edited ${dayOf(found.updatedAt)}`}. People type these in, and recipes change. Check every word against your pack first.</p>
         )}
-        {canSample && (
+        {canSample && !web && (
           <button type="button" className="text-button" onClick={() => { setText(SAMPLE_LABEL); setFound(null); }}>Fill in the made-up sample label</button>
         )}
         {error && <p className="error" role="alert">{error}</p>}
