@@ -19,7 +19,7 @@ export const status = v.union(v.literal("found"), v.literal("not_found"), v.lite
 export const lookup = v.union(
   v.object({ state: v.literal("looking") }),
   v.object({ state: v.literal("none") }),
-  v.object({ state: v.literal("found"), title: v.string(), url: v.string(), text: v.string() }),
+  v.object({ state: v.literal("found"), search: v.string(), title: v.string(), url: v.string(), text: v.string() }),
 );
 
 export default defineSchema({
@@ -84,7 +84,7 @@ export default defineSchema({
     .index("by_code", ["code"])
     .index("by_fetchedAt", ["fetchedAt"]),
 
-  // Labels Firecrawl found by product name, kept a month. The next cook who names it gets it at once.
+  // Labels Firecrawl found that a cook then confirmed, kept a month. The next cook who names it gets it at once.
   webLabels: defineTable({
     search: v.string(),
     title: v.string(),

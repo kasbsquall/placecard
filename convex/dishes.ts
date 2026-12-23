@@ -117,7 +117,14 @@ export const readLabel = mutation({
     await limitEdit(ctx, "hostEdit", dinner._id);
     const { ingredient, dish } = await onTable(ctx, dinner, args.ingredientId);
     if ((ingredient.swaps ?? 0) !== args.swaps) throw new ConvexError("This was swapped again while you were typing. Read the newest label.");
-    await ctx.db.patch("ingredients", ingredient._id, { text: clean(args.text, LIMITS.label, "the label"), lookup: undefined });
+    const text = clean(args.text, LIMITS.label, "the label");
+    // Only a label a cook confirmed as it stands is kept for other tables.
+    if (ingredient.lookup?.state === "found" && ingredient.lookup.text.trim() === text) {
+      const { search, title, url } = ingredient.lookup;
+      const kept = await ctx.db.query("webLabels").withIndex("by_search", (q) => q.eq("search", search)).first();
+      if (!kept) await ctx.db.insert("webLabels", { search, title, url, text, fetchedAt: Date.now() });
+    }
+    await ctx.db.patch("ingredients", ingredient._id, { text, lookup: undefined });
     await settle(ctx, dish, ingredient._id);
     return null;
   },

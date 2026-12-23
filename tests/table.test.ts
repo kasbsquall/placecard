@@ -212,6 +212,8 @@ describe("barcodes", () => {
 describe("a swap that names its product", () => {
   afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
   const web = (text: string) => vi.fn(async () => new Response(JSON.stringify({ data: { web: [{ url: "https://harvest.example/panko", title: "Harvest panko", markdown: `Ingredients\n\n${text}` }] } })));
+  /** Lets the search finish without running the clock to the 75 seconds after which we stop waiting. */
+  const arrive = async (t: Awaited<ReturnType<typeof sample>>["t"]) => { vi.advanceTimersByTime(1000); await t.finishInProgressScheduledFunctions(); };
   const label = "wheat flour, sesame seeds, salt";
   const crumbs = async (dish: (name: string) => Promise<{ ingredients: { name: string; lookup: unknown }[]; onHold: boolean }>) => (await dish("Green beans")).ingredients[0];
   test("expires the answers first, then brings its label, which counts for nothing until it's read", async () => {
@@ -221,7 +223,7 @@ describe("a swap that names its product", () => {
     await t.mutation(api.dishes.say, { hostKey: k.hostKey, sentence: "I swapped the breadcrumbs for Harvest panko" });
     expect((await dish("Green beans")).answers.every((a) => a.expired)).toBe(true);
     expect((await crumbs(dish)).lookup).toEqual({ state: "looking" });
-    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    await arrive(t);
     expect((await crumbs(dish)).lookup).toMatchObject({ state: "found", text: label });
     expect((await dish("Green beans")).onHold).toBe(true);
     expect((await dish("Green beans")).answers.every((a) => a.expired)).toBe(true);
@@ -234,12 +236,31 @@ describe("a swap that names its product", () => {
     const say = (sentence: string) => t.mutation(api.dishes.say, { hostKey: k.hostKey, sentence });
     await say("I swapped the breadcrumbs for Harvest panko");
     await say("I swapped the Harvest panko");
-    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    await arrive(t);
     expect((await crumbs(dish)).lookup).toBeNull();
+    // Nobody has confirmed it yet, so it isn't kept for other tables.
+    expect(await t.run((ctx) => ctx.db.query("webLabels").collect())).toHaveLength(0);
+    const { ingredients: [i] } = await dish("Green beans");
+    await t.mutation(api.dishes.undoSwap, { hostKey: k.hostKey, ingredientId: i.id });
+    await say("I swapped the breadcrumbs for Harvest panko");
+    await arrive(t);
+    const { ingredients: [found] } = await dish("Green beans");
+    await t.mutation(api.dishes.readLabel, { hostKey: k.hostKey, ingredientId: found.id, swaps: found.swaps, text: label });
     const other = await sample(10, t);
     await t.mutation(api.dishes.say, { hostKey: other.k.hostKey, sentence: "I swapped the breadcrumbs for Harvest panko" });
     expect((await crumbs(other.dish)).lookup).toMatchObject({ state: "found" });
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+  test("a search that never comes back stops after 75 seconds", async () => {
+    vi.useFakeTimers();
+    const { t, k, dish } = await sample();
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => {})));
+    await t.mutation(api.dishes.say, { hostKey: k.hostKey, sentence: "I swapped the breadcrumbs for Harvest panko" });
+    vi.advanceTimersByTime(74_000);
+    expect((await crumbs(dish)).lookup).toEqual({ state: "looking" });
+    vi.advanceTimersByTime(2000);
+    vi.useRealTimers();
+    await vi.waitFor(async () => expect((await crumbs(dish)).lookup).toEqual({ state: "none" }));
   });
   test("a failed search leaves the dish on hold and says so", async () => {
     vi.useFakeTimers();

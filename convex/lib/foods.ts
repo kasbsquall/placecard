@@ -23,16 +23,19 @@ export const FAMILY: Record<Major, string[]> = {
   peanuts: ["peanut"], wheat: ["wheat", "gluten"], soy: ["soy", "soya", "soy ?bean"], sesame: ["sesame"],
 };
 
+/** "Egg free", but not "egg free range" or "not egg free". */
+const free = (food: string) => `(?<!\\b(?:not|never|cannot|\\w+n't) (?:\\w+ ){0,3})${food} free(?! (?:range|run|roam))`;
+
 /** Phrases that contain a listed word but aren't that food. Hidden from that allergen only. */
 export const LOOKALIKES: Partial<Record<Major, string[]>> = {
-  eggs: ["egg free"],
-  shellfish: ["shellfish free"],
-  peanuts: ["(?:peanut|nut) free"],
-  soy: ["soy free"],
-  sesame: ["sesame free"],
-  milk: ["(?:dairy|milk) free", "non dairy", "(?:cocoa|cacao|shea|pumpkin seed|peanut|almond|cashew|nut|apple|sunflower seed) butter", "(?:coconut|almond|oat|rice|soy|cashew|hemp) milk(?! chocolate)", "coconut cream", "cream of tartar", "butter ?(?:beans?|lettuce)"],
-  "tree nuts": ["(?:tree ?)?nut free", "walnut creek", "tiger nuts?", "water chestnuts?", "(?:monkey|beer) nuts?"],
-  wheat: ["(?:gluten|wheat) free", "(?:rice|almond|corn|coconut|chickpea|tapioca|potato|oat|cassava|sorghum|millet|buckwheat|soy) flour", "(?:rice|glass|corn) (?:noodles?|pasta)"],
+  eggs: [free("egg")],
+  shellfish: [free("shellfish")],
+  peanuts: [free("(?:peanut|nut)")],
+  soy: [free("soy")],
+  sesame: [free("sesame")],
+  milk: [free("(?:dairy|milk)"), "non dairy", "(?:cocoa|cacao|shea|pumpkin seed|peanut|almond|cashew|nut|apple|sunflower seed) butter", "(?:coconut|almond|oat|rice|soy|cashew|hemp) milk(?! chocolate)", "coconut cream", "cream of tartar", "butter ?(?:beans?|lettuce)"],
+  "tree nuts": [free("(?:tree ?)?nut"), "walnut creek", "tiger nuts?", "water chestnuts?", "(?:monkey|beer) nuts?"],
+  wheat: [free("(?:gluten|wheat)"), "(?:rice|almond|corn|coconut|chickpea|tapioca|potato|oat|cassava|sorghum|millet|buckwheat|soy) flour", "(?:rice|glass|corn) (?:noodles?|pasta)"],
   fish: ["vegan worcestershire"],
 };
 

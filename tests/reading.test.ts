@@ -3,7 +3,7 @@ import { answerFor, findIn } from "../convex/lib/reading";
 import { realBarcode } from "../convex/lib/barcode";
 import { ingredientName } from "../convex/lib/recipe";
 import { cleanAvoids } from "../convex/lib/table";
-import { labelFor, labelOn } from "../convex/lib/webLabel";
+import { isSpecific, labelFor, labelOn } from "../convex/lib/webLabel";
 import { parseSwap } from "../convex/lib/swapSentence";
 
 const quotes = (text: string, avoid: string) => findIn(text, avoid).map((s) => s.quote);
@@ -133,6 +133,7 @@ describe("a label that names only the family", () => {
   test.each([["cashews", "Contains: tree nuts"], ["walnuts", "contains nuts"], ["salmon", "Contains: fish"], ["shrimp", "Contains: crustacean shellfish"], ["whey", "Contains: milk"],
     ["celiac", "wheat flour"], ["celiac", "malted barley"], ["mayo", "Contains: egg"]])("%s is flagged by %s", (avoid, text) => expect(findIn(text, avoid)).toHaveLength(1));
   test.each([["cashews", "almonds, coconut"], ["salmon", "tuna"], ["cashews", "nutmeg"], ["whey", "coconut milk"], ["milk", "dairy-free spread"], ["wheat", "gluten free oats"], ["eggs", "egg-free Caesar dressing"], ["peanuts", "nut-free bakery"]])("%s isn't flagged by %s", (avoid, text) => expect(findIn(text, avoid)).toHaveLength(0));
+  test.each([["eggs", "Pasteurised Egg Free Range"], ["wheat", "Not gluten free"], ["wheat", "This product is not wheat free"], ["milk", "not certified dairy-free"], ["milk", "isn't milk free"], ["celiac disease", "wheat flour"]])("%s is still flagged by %s", (avoid, text) => expect(findIn(text, cleanAvoids([avoid])[0])).toHaveLength(1));
   test("what guests type around a food is dropped", () => expect(cleanAvoids(["Nut allergy", "allergic to shrimp", "celiac disease", "lactose intolerant"])).toEqual(["nut", "shrimp", "celiac", "lactose"]));
 });
 
@@ -147,10 +148,22 @@ describe("labels found on the web", () => {
     expect(labelOn("no list here")).toBeNull();
     expect(labelOn("Ingredients: bread crumbs [enriched flour (wheat flour, niacin, iron) corn syrup")).toBeNull();
   });
+  test("puts a list back together, and gives up when it was cut short", () => {
+    expect(labelOn("Ingredients: Wheat flour, water, salt,\nwhey, butter, sesame seeds.\n\nReviews")).toBe("Wheat flour, water, salt,\nwhey, butter, sesame seeds.");
+    expect(labelOn("Ingredients:\nCrust: flour, water, salt.\nFilling: cream, egg, sugar.\nNutrition facts")).toContain("cream, egg, sugar");
+    expect(labelOn("Ingredients: wheat flour, water, salt.\nNutrition facts\nCalories 110\nContains: milk.")).toContain("Contains: milk.");
+    expect(labelOn("Ingredients: wheat flour, water, salt.\nAllergen Information:\nMilk, egg")).toContain("Allergen Information: Milk, egg");
+  });
+  test.each(["wheat flour, water, salt,", "wheat flour, water, salt and", "wheat flour, water, salt.\nAllergen Information:", "wheat flour, water, yeast... Read more", "wheat flour, water, yeast\nShow more"])(
+    "a cut list is refused: %s", (cut) => expect(labelOn(`Ingredients: ${cut}`)).toBeNull());
   test("only believes a page about that product", () => {
     const text = "Ingredients: wheat flour, salt, yeast";
-    expect(labelFor("Harvest panko", [page(text, "Kikko panko"), page(text)])?.title).toBe("Harvest Panko Bread Crumbs");
-    expect(labelFor("Harvest panko", [page(text, "Panko", "https://www.harvestfoods.com/panko")])).not.toBeNull();
-    expect(labelFor("Harvest panko", [page(text, "Best panko of 2026")])).toBeNull();
+    const find = (product: string, title: string, url?: string) => labelFor(product, "breadcrumbs", [page(text, title, url)]);
+    expect(labelFor("Harvest panko", "breadcrumbs", [page(text, "Kikko panko"), page(text)])?.title).toBe("Harvest Panko Bread Crumbs");
+    expect(find("Harvest panko", "Panko", "https://www.harvestfoods.com/panko")).not.toBeNull();
+    for (const [product, title] of [["Harvest panko", "Best panko of 2026"], ["Progresso", "Progresso Chicken Noodle Soup"], ["Harvest panko", "Harvest Panko Chicken recipe"], ["Harvest panko", "Harvest Gluten-Free Panko"]]) expect(find(product, title)).toBeNull();
+  });
+  test("a kind of food without a brand isn't looked up", () => {
+    expect(["panko", "crumbs", "Harvest panko", "Progresso"].map((p) => isSpecific(p, "breadcrumbs"))).toEqual([false, false, true, true]);
   });
 });

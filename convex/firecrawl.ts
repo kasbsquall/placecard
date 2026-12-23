@@ -27,36 +27,32 @@ const swapped = v.array(v.object({ id: v.id("ingredients"), swaps: v.number() })
  * puts a suggestion in front of the cook, who compares it with the pack.
  */
 export const findLabel = internalAction({
-  args: { product: v.string(), search: v.string(), swapped },
+  args: { product: v.string(), replaced: v.string(), search: v.string(), swapped },
   returns: v.null(),
-  handler: async (ctx, { product, search, swapped }) => {
+  handler: async (ctx, { product, replaced, search, swapped }) => {
     let label: ReturnType<typeof labelFor> = null;
     try {
       const { web = [] } = await firecrawl<{ web?: Partial<Page>[] }>("search", {
         query: `${search} ingredients`, limit: 3, sources: ["web"], country: "US",
         scrapeOptions: { formats: ["markdown"], onlyMainContent: false },
       });
-      label = labelFor(product, web.map((p) => ({ url: p.url ?? "", title: p.title ?? "", markdown: p.markdown ?? "" })));
+      label = labelFor(product, replaced, web.map((p) => ({ url: p.url ?? "", title: p.title ?? "", markdown: p.markdown ?? "" })));
     } catch (error) {
       console.error("label search", error instanceof Error ? error.message : "failed");
     }
-    await ctx.runMutation(internal.firecrawl.suggest, { search, swapped, lookup: label ? { state: "found", ...label } : { state: "none" } });
+    await ctx.runMutation(internal.firecrawl.suggest, { swapped, lookup: label ? { state: "found", search, ...label } : { state: "none" } });
     return null;
   },
 });
 
 /** Lands only on the product it was looked up for. Swapped again, undone or already read, it's dropped. */
 export const suggest = internalMutation({
-  args: { search: v.string(), swapped, lookup },
+  args: { swapped, lookup },
   returns: v.null(),
   handler: async (ctx, args) => {
-    if (args.lookup.state === "found") {
-      const { title, url, text } = args.lookup;
-      await ctx.db.insert("webLabels", { search: args.search, title, url, text, fetchedAt: Date.now() });
-    }
     for (const { id, swaps } of args.swapped) {
       const ingredient = await ctx.db.get("ingredients", id);
-      if (ingredient?.swaps === swaps && ingredient.text === undefined) await ctx.db.patch("ingredients", id, { lookup: args.lookup });
+      if (ingredient?.swaps === swaps && ingredient.lookup?.state === "looking") await ctx.db.patch("ingredients", id, { lookup: args.lookup });
     }
     return null;
   },

@@ -3,7 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { limits } from "../limits";
 import { answerFor } from "./reading";
-import { searchFor } from "./webLabel";
+import { isSpecific, searchFor } from "./webLabel";
 import { clean, fail, guestsOf, ingredientsOf, LIMITS } from "./table";
 
 // The rule the app is built on: an answer counts only while its version is its dish's version.
@@ -15,18 +15,21 @@ import { clean, fail, guestsOf, ingredientsOf, LIMITS } from "./table";
 export async function swapIngredients(ctx: MutationCtx, dinner: Doc<"dinners">, ids: Id<"ingredients">[], product?: string) {
   const swapped: { id: Id<"ingredients">; swaps: number; from: string }[] = [];
   for (const id of new Set(ids)) swapped.push(await swapOne(ctx, dinner, id, product));
-  if (!product || swapped.length === 0) return;
+  if (!product || swapped.length === 0 || !isSpecific(product, swapped[0].from)) return;
   const search = searchFor(product, swapped[0].from);
   const kept = await ctx.db.query("webLabels").withIndex("by_search", (q) => q.eq("search", search)).first();
   const put = async (lookup: Doc<"ingredients">["lookup"]) => {
     for (const { id } of swapped) await ctx.db.patch("ingredients", id, { lookup });
   };
-  if (kept) return put({ state: "found", title: kept.title, url: kept.url, text: kept.text });
+  if (kept) return put({ state: "found", search, title: kept.title, url: kept.url, text: kept.text });
   // Out of allowance only means no suggestion. It never stops a swap.
   const allowed = (await limits.limit(ctx, "label", { key: dinner._id })).ok && (await limits.limit(ctx, "allLabel")).ok;
   if (!allowed) return;
   await put({ state: "looking" });
-  await ctx.scheduler.runAfter(0, internal.firecrawl.findLabel, { product: product.trim(), search, swapped: swapped.map(({ id, swaps }) => ({ id, swaps })) });
+  const waiting = swapped.map(({ id, swaps }) => ({ id, swaps }));
+  await ctx.scheduler.runAfter(0, internal.firecrawl.findLabel, { product: product.trim(), replaced: swapped[0].from, search, swapped: waiting });
+  // If the search never comes back, the cook isn't left waiting for it.
+  await ctx.scheduler.runAfter(75_000, internal.firecrawl.suggest, { swapped: waiting, lookup: { state: "none" } });
 }
 
 /** Every answer the dish had stops counting: its version moved and theirs didn't. */

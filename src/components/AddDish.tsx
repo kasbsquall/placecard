@@ -1,7 +1,7 @@
 import { useAction, useMutation } from "convex/react";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
-import { explain } from "../lib/talk";
+import { count, explain } from "../lib/talk";
 
 /** Every line needs its label read unless the cook says it's a plain food with nothing added. */
 export function AddDish({ hostKey, onDone }: { hostKey: string; onDone: () => void }) {
@@ -56,6 +56,7 @@ export function AddDish({ hostKey, onDone }: { hostKey: string; onDone: () => vo
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (link.trim() && !opening) void open(); } }} />
           <button type="button" className="text-button" disabled={opening || !link.trim()} onClick={open}>{opening ? "Reading the page…" : "Get the ingredients"}</button>
         </div>
+        {Object.keys(notes).length > 0 && <p role="status">{count(Object.keys(notes).length, "ingredient")} found. Compare them with the recipe in case one is missing.</p>}
         <p className="hint">Firecrawl opens the page and we copy its ingredient list below. Check it before you add the dish.</p>
       </div>
       <label className="field">Ingredients, one per line

@@ -13,16 +13,25 @@ const words = (markdown: string) =>
     .filter(Boolean);
 
 const HEADING = /^ingredients?\b(?:(?:\s*[&,]|\s+and)\s+[a-z]+(?:\s+[a-z]+)?)?\s*(?::\s*(.*))?$/i;
-const WARNING = /^(?:contains\b|may (?:also )?contain|allergen|allergy|manufactured (?:in|on)|made (?:in a|on))/i;
-const STOP = /^(?:nutrition|serving|calories|about \d+ servings|amount)/i;
+const WARNING = /^(?:contains\b(?!:?\s*\d)|may (?:also )?contain|allerg|manufactured (?:in|on)|made (?:in a|on))/i;
+/** A title such as "Allergen information:", with the foods on the next line. */
+const WARNING_TITLE = /^(?:contains|may contain|allerg\w*(?:\s+(?:info(?:rmation)?|statement|warning|advice))?)\s*:?$/i;
+const STOP = /^(?:nutrition|serving|calories|about \d+ servings|amount|directions|description|related|reviews)/i;
+/** How far past the list an allergen line can be. Some pages put it after the nutrition table. */
+const NEARBY = 60;
 
-/** A real list has commas, which menus don't. One with an open bracket was cut short, and the rest could name a food. */
-const isWhole = (line: string) => [["(", ")"], ["[", "]"]].every(([open, close]) => line.split(open).length === line.split(close).length);
-const isList = (line: string) => isWhole(line) && line.length >= 12 && line.length <= LIMITS.label && line.split(",").length >= 3;
+/** A real list has commas, which menus don't. */
+const isList = (line: string) => line.length >= 12 && line.length <= LIMITS.label && line.split(",").length >= 3;
+/** Shops fold long lists away behind these. */
+const FOLDED = /\.{3}|…|\b(?:read|show|see|view) (?:more|all|full)\b/i;
+/** An open bracket or a loose comma means it was cut short, and the missing part could name a food. */
+const isWhole = (text: string) =>
+  [["(", ")"], ["[", "]"]].every(([open, close]) => text.split(open).length === text.split(close).length) && !/(?:[,;:&(]|\b(?:and|or))$/i.test(text.trim());
 
 /**
- * Finds a product's label on a page: the list under "Ingredients", and any allergen lines right
- * after it. The words are copied as they stand. No model writes or fixes them.
+ * Finds a product's label on a page: everything under "Ingredients", and the allergen lines near
+ * it. The words are copied as they stand. No model writes or fixes them. If it isn't clear where
+ * the list ends, there's no suggestion, and the cook copies the pack.
  */
 export function labelOn(markdown: string): string | null {
   const lines = words(markdown.slice(0, 400_000));
@@ -30,15 +39,29 @@ export function labelOn(markdown: string): string | null {
     const heading = HEADING.exec(line.slice(0, LIMITS.label + 40));
     if (!heading) continue;
     const at = heading[1]?.trim() ? i : i + 1;
-    const list = heading[1]?.trim() || (HEADING.exec(lines[at] ?? "")?.[1] ?? lines[at] ?? "");
-    if (!isList(list)) continue;
-    const text = [list];
-    for (let next = at + 1; next < Math.min(lines.length, at + 7) && !STOP.test(lines[next]); next += 1) {
-      if (!WARNING.test(lines[next])) continue;
-      // Some pages put "Contains" on its own line and the foods on the next.
-      text.push(/^(?:contains|may contain|allergens?)\s*:?$/i.test(lines[next]) ? `${lines[next].replace(/:$/, "")}: ${lines[(next += 1)] ?? ""}` : lines[next]);
+    const first = heading[1]?.trim() || (HEADING.exec(lines[at] ?? "")?.[1] ?? lines[at] ?? "");
+    if (!isList(first)) continue;
+
+    // A list can run over several lines, or come in parts: "Crust: ...", then "Filling: ...".
+    let list = first;
+    let next = at + 1;
+    while (next < lines.length && !WARNING.test(lines[next]) && !STOP.test(lines[next])) {
+      if (isWhole(list) && !lines[next].includes(",") && !/^\p{Ll}/u.test(lines[next])) break;
+      list += `\n${lines[next]}`;
+      next += 1;
     }
-    const label = text.join("\n");
+    if (!isWhole(list) || FOLDED.test(`${list} ${lines[next] ?? ""}`)) continue;
+
+    const warnings = new Set<string>();
+    for (let near = next; near < Math.min(lines.length, next + NEARBY); near += 1) {
+      if (WARNING_TITLE.test(lines[near])) {
+        const foods = lines[near + 1];
+        if (!foods || STOP.test(foods)) return null;
+        warnings.add(`${lines[near].replace(/\s*:$/, "")}: ${foods}`);
+        near += 1;
+      } else if (WARNING.test(lines[near])) warnings.add(lines[near]);
+    }
+    const label = [list, ...warnings].join("\n");
     if (label.length <= LIMITS.label) return label;
   }
   return null;
@@ -52,15 +75,32 @@ export function searchFor(product: string, replaced: string): string {
   return plain(replaced).trim().split(" ").every((w) => name.includes(w)) ? name : `${name} ${plain(replaced).trim()}`;
 }
 
-/** The first page that is about this product, by every word of its name, and shows a label. */
-export function labelFor(product: string, pages: Page[]): WebLabel | null {
+/** Shops and cooks use different words for the same shelf. */
+const SHELVES = [["breadcrumbs", "crumbs", "panko"], ["broth", "stock", "bouillon"], ["pasta", "spaghetti", "noodles"], ["chocolate", "cocoa"]];
+const shelfOf = (food: string) => {
+  const kind = plain(food).trim().split(" ").at(-1) ?? "";
+  return SHELVES.find((shelf) => shelf.includes(kind)) ?? [kind];
+};
+const names = (page: string, word: string) => page.includes(` ${word} `) || page.includes(` ${word}s `) || (word.endsWith("s") && page.includes(` ${word.slice(0, -1)} `));
+
+/** Words that make it another product with another label. Skipped unless the cook said them too. */
+const VARIANTS = ["free", "organic", "vegan", "keto", "unsalted", "unseasoned", "reduced", "whole"];
+
+/** "Panko" could be any brand, so there's nothing to look up until the cook names one. */
+export const isSpecific = (product: string, replaced: string) =>
+  plain(product).trim().split(" ").some((w) => w.length > 1 && !shelfOf(replaced).includes(w) && !plain(replaced).includes(` ${w} `));
+
+/** The first page about this product, by every word of its name and the kind of food it is, that shows a whole label. */
+export function labelFor(product: string, replaced: string, pages: Page[]): WebLabel | null {
   const name = plain(product).trim().split(" ").filter((w) => w.length > 1);
   if (name.length === 0) return null;
   for (const { url, title, markdown } of pages) {
     const about = plain(`${title} ${url}`);
     // A maker's own site often leaves the brand out of the title: it's in the address.
     const site = URL.parse(url)?.hostname ?? "";
-    if (!name.every((w) => about.includes(` ${w} `) || about.includes(` ${w}s `) || (w.length > 3 && site.includes(w)))) continue;
+    if (names(about, "recipe") || !shelfOf(replaced).some((w) => names(about, w))) continue;
+    if (!name.every((w) => names(about, w) || (w.length > 3 && site.includes(w)))) continue;
+    if (VARIANTS.some((w) => names(about, w) && !name.includes(w))) continue;
     const text = labelOn(markdown);
     if (text) return { url, title: title.slice(0, 120), text };
   }
