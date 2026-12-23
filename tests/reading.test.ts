@@ -116,8 +116,8 @@ describe("hearing a swap", () => {
 
 describe("recipe lines", () => {
   test.each([
-    ["2 garlic cloves finely chopped", "garlic cloves finely chopped"], ["500g beef mince", "beef mince"], ["1 1/2 cups all-purpose flour", "all-purpose flour"],
-    ["125g ball mozzarella roughly torn", "mozzarella roughly torn"], ["large handful basil leaves torn (optional)", "basil leaves torn"],
+    ["2 garlic cloves finely chopped", "garlic cloves"], ["1 tbsp olive oil plus extra for the dish", "olive oil"], ["2 x 400g cans chopped tomatoes", "chopped tomatoes"], ["500g beef mince", "beef mince"], ["1 1/2 cups all-purpose flour", "all-purpose flour"],
+    ["125g ball mozzarella roughly torn", "mozzarella"], ["large handful basil leaves torn (optional)", "basil leaves"],
     ["1/2 teaspoon Worcestershire sauce", "Worcestershire sauce"], ["salt", "salt"], ["2 large eggs, beaten", "eggs"], ["1 (14 oz) can coconut milk", "coconut milk"], ["400ml/14fl oz milk", "oz milk"],
   ])("%s is %s", (line, name) => expect(ingredientName(line)).toBe(name));
 });

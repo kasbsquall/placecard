@@ -15,6 +15,7 @@ import type * as dinners from "../dinners.js";
 import type * as dishes from "../dishes.js";
 import type * as firecrawl from "../firecrawl.js";
 import type * as guests from "../guests.js";
+import type * as lib_answers from "../lib/answers.js";
 import type * as lib_barcode from "../lib/barcode.js";
 import type * as lib_foods from "../lib/foods.js";
 import type * as lib_reading from "../lib/reading.js";
@@ -38,6 +39,7 @@ declare const fullApi: ApiFromModules<{
   dishes: typeof dishes;
   firecrawl: typeof firecrawl;
   guests: typeof guests;
+  "lib/answers": typeof lib_answers;
   "lib/barcode": typeof lib_barcode;
   "lib/foods": typeof lib_foods;
   "lib/reading": typeof lib_reading;

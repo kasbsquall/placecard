@@ -16,6 +16,7 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
   const read = useMutation(api.dishes.readLabel);
   const canSample = sample && dish.art === "beans";
   const [text, setText] = useState("");
+  const [looking, setLooking] = useState(false);
   const [found, setFound] = useState<{ name: string; updatedAt: number } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -82,7 +83,7 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
       <form id="label" className="bag" onSubmit={submit}>
         <div className="bag-label">
           <label htmlFor="label-text"><b>Ingredients:</b></label>
-          <textarea id="label-text" value={text} onChange={(e) => { setText(e.target.value); if (!e.target.value) setFound(null); }} rows={6} maxLength={3000} required
+          <textarea id="label-text" value={text} onChange={(e) => { setText(e.target.value); if (!e.target.value) setFound(null); }} rows={6} maxLength={3000} readOnly={looking} required
             placeholder="Copy the list from the pack, word for word" />
         </div>
       </form>
@@ -96,8 +97,8 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
           <button type="button" className="text-button" onClick={() => { setText(SAMPLE_LABEL); setFound(null); }}>Fill in the made-up sample label</button>
         )}
         {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" form="label" className="button" disabled={busy || !text.trim()}>{busy ? "Reading…" : found ? "It matches my pack. Read it" : "Read this label"}</button>
-        <Barcode hostKey={hostKey} onFound={(label) => { setFound(label); setText(label.text); setError(""); }} />
+        <button type="submit" form="label" className="button" disabled={busy || looking || !text.trim()}>{busy ? "Reading…" : found ? "It matches my pack. Read it" : "Read this label"}</button>
+        <Barcode hostKey={hostKey} onLook={(now) => { setLooking(now); if (now && found) { setFound(null); setText(""); } }} onFound={(label) => { setFound(label); setText(label.text); setError(""); }} />
       </div>
     </div>
   );

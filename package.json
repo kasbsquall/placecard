@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "deploy": "static-hosting deploy"
+    "deploy": "convex deploy --yes && static-hosting upload --build --prod"
   },
   "dependencies": {
     "@convex-dev/rate-limiter": "^0.5.0",

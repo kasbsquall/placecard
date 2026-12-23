@@ -1,8 +1,9 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
+import { answerDish } from "./lib/answers";
 import { SAMPLE_DISHES, SAMPLE_GUESTS } from "./lib/sample";
-import { answerDish, clean, DAY, dinnerByHost, dishesOf, guestsOf, LIMITS, newDinnerKeys, newGuestKey, requireHost } from "./lib/table";
+import { clean, DAY, dinnerByHost, dishesOf, guestsOf, LIMITS, newDinnerKeys, newGuestKey, requireHost } from "./lib/table";
 import { limits } from "./limits";
 
 const keys = { hostKey: v.string(), inviteKey: v.string() };

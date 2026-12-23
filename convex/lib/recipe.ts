@@ -2,28 +2,39 @@ import { LIMITS } from "./table";
 
 type Json = null | string | number | boolean | Json[] | { [key: string]: Json };
 
+/** The amounts are cut from the name for reading. The whole line stays with it, because a note can name a food. */
+export type Recipe = { name: string; ingredients: { name: string; line: string }[] };
+
+const PAGE = 1_500_000;
+const LINE = 500;
+
 /** Finds the recipe a page describes in its own structured data (schema.org), wherever it's nested. */
-export function recipeIn(html: string): { name: string; ingredients: string[] } | null {
-  for (const [, block] of html.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
-    let data: Json;
+export function recipeIn(html: string): Recipe | null {
+  const page = html.slice(0, PAGE);
+  for (let at = page.indexOf("application/ld+json"); at !== -1; at = page.indexOf("application/ld+json", at + 1)) {
+    const from = page.indexOf(">", at) + 1;
+    const to = page.indexOf("</script>", from);
+    if (from === 0 || to === -1) return null;
     try {
-      data = JSON.parse(block.trim()) as Json;
+      const recipe = findRecipe(JSON.parse(page.slice(from, to).trim()) as Json, 0);
+      if (recipe) return recipe;
     } catch {
-      continue;
+      // Sites publish broken blocks too. The next one may be the recipe.
     }
-    const recipe = findRecipe(data, 0);
-    if (recipe) return recipe;
+    at = to;
   }
   return null;
 }
 
-function findRecipe(node: Json, depth: number): { name: string; ingredients: string[] } | null {
+function findRecipe(node: Json, depth: number): Recipe | null {
   if (!node || typeof node !== "object" || depth > 6) return null;
   if (!Array.isArray(node) && Array.isArray(node.recipeIngredient)) {
-    const lines = node.recipeIngredient.filter((i): i is string => typeof i === "string");
-    const ingredients = [...new Set(lines.map(ingredientName).filter(Boolean))];
+    const lines = node.recipeIngredient.filter((i): i is string => typeof i === "string").map((i) => plainText(i)).filter(Boolean);
+    const ingredients = [...new Map(lines.map((line) => [ingredientName(line), line])).entries()].map(([name, line]) => ({ name, line }));
+    // A line too long to keep whole could hide a food, so that page is typed by hand.
+    if (lines.some((line) => line.length > LINE)) return null;
     if (ingredients.length > 0) {
-      return { name: plainText(typeof node.name === "string" ? node.name : "").slice(0, LIMITS.name), ingredients };
+      return { name: plainText(typeof node.name === "string" ? node.name.slice(0, LINE) : "").slice(0, LIMITS.name), ingredients };
     }
   }
   for (const child of Object.values(node)) {
@@ -36,6 +47,7 @@ function findRecipe(node: Json, depth: number): { name: string; ingredients: str
 const ENTITIES: Record<string, string> = { amp: "&", quot: '"', apos: "'", nbsp: " ", lt: "", gt: "", frac12: "½", frac14: "¼", frac34: "¾" };
 const plainText = (text: string) =>
   text
+    .slice(0, LINE * 2)
     .replace(/<[^>]*>/g, " ")
     .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Math.min(Number(n), 0x10ffff)))
     .replace(/&(\w+);/g, (all, name: string) => ENTITIES[name] ?? all)
@@ -52,6 +64,6 @@ export function ingredientName(line: string): string {
   const text = plainText(line).replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
   let name = text;
   for (let i = 0; i < 4; i += 1) name = name.replace(AMOUNT, "").trim();
-  name = name.replace(/^\/\s*\S+\s+/, "").split(/,| - /)[0].trim();
+  name = name.replace(/^\/\s*\S+\s+/, "").split(/,| - | plus extra\b| to serve\b| for the \b| (?:roughly |finely )?torn\b| (?:finely |roughly )?(?:chopped|sliced|diced|grated|crushed)$/)[0].trim();
   return (name || text).slice(0, LIMITS.name).trim();
 }

@@ -8,7 +8,7 @@ import { explain } from "../lib/talk";
 type Found = FunctionReturnType<typeof api.barcodes.find>;
 
 /** Finds the label from the pack's barcode, by camera or by typing the digits. */
-export function Barcode({ hostKey, onFound }: { hostKey: string; onFound: (label: Found) => void }) {
+export function Barcode({ hostKey, onLook, onFound }: { hostKey: string; onLook: (looking: boolean) => void; onFound: (label: Found) => void }) {
   const find = useAction(api.barcodes.find);
   const [digits, setDigits] = useState("");
   const [scanning, setScanning] = useState(false);
@@ -20,12 +20,14 @@ export function Barcode({ hostKey, onFound }: { hostKey: string; onFound: (label
     setDigits(barcode);
     setBusy(true);
     setError("");
+    onLook(true);
     try {
       onFound(await find({ hostKey, barcode }));
     } catch (err) {
       setError(explain(err));
     }
     setBusy(false);
+    onLook(false);
   }
 
   return (

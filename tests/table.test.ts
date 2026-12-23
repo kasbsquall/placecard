@@ -1,6 +1,7 @@
 import rateLimiter from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { afterEach, describe, expect, test, vi } from "vitest";
+import { recipeIn } from "../convex/lib/recipe";
 import { api } from "../convex/_generated/api";
 import schema from "../convex/schema";
 
@@ -205,11 +206,18 @@ describe("recipes", () => {
   const page = (data: object) => `<html><script type="application/ld+json">{bad</script><script type="application/ld+json">${JSON.stringify(data)}</script></html>`;
   test("finds the recipe on a page and never adds a dish by itself", async () => {
     const { t, k, table } = await sample();
-    const data = { "@graph": [{ "@type": "WebPage" }, { "@type": ["Recipe"], name: "Lasagne &amp; salad", recipeIngredient: ["1 tbsp olive oil", "2 x 400g cans chopped tomatoes", "½ cup butter, melted"] }] };
+    const data = { "@graph": [{ "@type": "WebPage" }, { "@type": ["Recipe"], name: "Lasagne &amp; salad", recipeIngredient: ["1 tbsp oil, preferably sesame", "2 x 400g cans chopped tomatoes", "½ cup butter, melted"] }] };
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ data: { rawHtml: page(data) } }))));
     const recipe = await t.action(api.firecrawl.readRecipe, { hostKey: k.hostKey, url: "https://example.com/lasagne" });
-    expect(recipe).toEqual({ name: "Lasagne & salad", ingredients: ["olive oil", "chopped tomatoes", "butter"] });
+    expect(recipe).toEqual({ name: "Lasagne & salad", ingredients: [
+      { name: "oil", line: "1 tbsp oil, preferably sesame" }, { name: "chopped tomatoes", line: "2 x 400g cans chopped tomatoes" }, { name: "butter", line: "½ cup butter, melted" },
+    ] });
     expect((await table()).dishes).toHaveLength(5);
+  });
+  test("a hostile page is given up on quickly", async () => {
+    const start = Date.now();
+    for (const html of ["<script".repeat(200_000), "application/ld+json>".repeat(80_000), page({ recipeIngredient: ["<".repeat(400_000)] })]) expect(recipeIn(html)).toBeNull();
+    expect(Date.now() - start).toBeLessThan(2000);
   });
   test("refuses links that aren't web pages, and pages with no recipe", async () => {
     const { t, k } = await sample();

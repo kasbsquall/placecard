@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { answerDish, clean, cleanAvoids, dishesOf, guestsOf, LIMITS, newGuestKey, requireHost } from "./lib/table";
+import { answerDish } from "./lib/answers";
+import { clean, cleanAvoids, dishesOf, guestsOf, LIMITS, newGuestKey, requireHost } from "./lib/table";
 import { limitEdit, limits } from "./limits";
 
 /** What an invited guest sees before they sit down. */

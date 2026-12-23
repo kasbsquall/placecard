@@ -13,7 +13,7 @@ export const limits = new RateLimiter(components.rateLimiter, {
   voice: { kind: "token bucket", rate: 10, period: MINUTE, capacity: 6 },
   allVoice: { kind: "token bucket", rate: 200, period: HOUR, capacity: 60 },
   recipe: { kind: "token bucket", rate: 4, period: MINUTE, capacity: 4 },
-  allRecipe: { kind: "token bucket", rate: 60, period: HOUR, capacity: 20 },
+  allRecipe: { kind: "token bucket", rate: 150, period: 24 * HOUR, capacity: 60 },
   barcode: { kind: "token bucket", rate: 10, period: MINUTE, capacity: 8 },
   // Open Food Facts asks for no more than 15 lookups a minute.
   allBarcode: { kind: "token bucket", rate: 12, period: MINUTE, capacity: 12 },
@@ -31,12 +31,13 @@ const WHOLE = { voice: "allVoice", recipe: "allRecipe", barcode: "allBarcode" } 
 
 /** Checks the cook's link, then both allowances, before an action calls another company's service. */
 export const spend = internalMutation({
-  args: { hostKey: v.string(), on: v.union(v.literal("voice"), v.literal("recipe"), v.literal("barcode")) },
+  args: { hostKey: v.string(), on: v.union(v.literal("voice"), v.literal("recipe"), v.literal("barcode")), saved: v.optional(v.boolean()) },
   returns: v.id("dinners"),
-  handler: async (ctx, { hostKey, on }) => {
+  handler: async (ctx, { hostKey, on, saved }) => {
     const dinner = await requireHost(ctx, hostKey);
     await limits.limit(ctx, on, { key: dinner._id, throws: true });
-    await limits.limit(ctx, WHOLE[on], { throws: true });
+    // A label we already keep costs the other company nothing.
+    if (!saved) await limits.limit(ctx, WHOLE[on], { throws: true });
     return dinner._id;
   },
 });

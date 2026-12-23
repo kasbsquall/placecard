@@ -1,8 +1,9 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { mutation, type MutationCtx } from "./_generated/server";
+import { answerDish, onTable, swapIngredient } from "./lib/answers";
 import { parseSwap } from "./lib/swapSentence";
-import { answerDish, clean, dishesOf, LIMITS, onTable, requireHost, swapIngredient } from "./lib/table";
+import { clean, dishesOf, LIMITS, requireHost } from "./lib/table";
 import { limitEdit } from "./limits";
 
 /** One ingredient is settled. Once nothing is waiting, the dish gets new answers in the same transaction. */

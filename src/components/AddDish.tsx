@@ -11,6 +11,8 @@ export function AddDish({ hostKey, onDone }: { hostKey: string; onDone: () => vo
   const [opening, setOpening] = useState(false);
   const [name, setName] = useState("");
   const [lines, setLines] = useState("");
+  // The full recipe line behind each shortened name, so a note like "preferably sesame" is never lost.
+  const [notes, setNotes] = useState<Record<string, string>>({});
   const [plain, setPlain] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -21,7 +23,7 @@ export function AddDish({ hostKey, onDone }: { hostKey: string; onDone: () => vo
     setBusy(true);
     setError("");
     try {
-      await add({ hostKey, name, ingredients: names.map((n) => ({ name: n, ...(plain.includes(n) ? { text: n } : {}) })) });
+      await add({ hostKey, name, ingredients: names.map((n) => ({ name: n, ...(plain.includes(n) ? { text: notes[n] ?? n } : {}) })) });
       onDone();
     } catch (err) {
       setError(explain(err));
@@ -35,7 +37,8 @@ export function AddDish({ hostKey, onDone }: { hostKey: string; onDone: () => vo
     try {
       const recipe = await readRecipe({ hostKey, url: link });
       if (!name.trim()) setName(recipe.name);
-      setLines(recipe.ingredients.join("\n"));
+      setLines(recipe.ingredients.map((i) => i.name).join("\n"));
+      setNotes(Object.fromEntries(recipe.ingredients.map((i) => [i.name, i.line])));
       setPlain([]);
     } catch (err) {
       setError(explain(err));
@@ -45,7 +48,7 @@ export function AddDish({ hostKey, onDone }: { hostKey: string; onDone: () => vo
 
   return (
     <form className="add" onSubmit={submit}>
-      <label className="field">Dish <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required autoFocus placeholder="Lemon potatoes" /></label>
+      <label className="field">Dish <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} required autoFocus readOnly={opening} placeholder="Lemon potatoes" /></label>
       <div className="recipe">
         <label className="field" htmlFor="recipe">Cooking from a web page? Paste the link</label>
         <div className="recipe-row">
@@ -56,18 +59,18 @@ export function AddDish({ hostKey, onDone }: { hostKey: string; onDone: () => vo
         <p className="hint">Firecrawl opens the page and we copy its ingredient list below. Check it before you add the dish.</p>
       </div>
       <label className="field">Ingredients, one per line
-        <textarea value={lines} onChange={(e) => setLines(e.target.value)} rows={5} required placeholder={"potatoes\nlemon\nstock cube"} />
+        <textarea value={lines} onChange={(e) => setLines(e.target.value)} rows={5} required readOnly={opening} placeholder={"potatoes\nlemon\nstock cube"} />
       </label>
       {names.length > 0 && (
         <fieldset className="plain">
           <legend>Tick the plain foods, like a lemon or salt with nothing added. The rest wait for their label.</legend>
           {names.map((n) => (
-            <label key={n}><input type="checkbox" checked={plain.includes(n)} onChange={() => setPlain(plain.includes(n) ? plain.filter((p) => p !== n) : [...plain, n])} /> {n}</label>
+            <label key={n}><input type="checkbox" checked={plain.includes(n)} onChange={() => setPlain(plain.includes(n) ? plain.filter((p) => p !== n) : [...plain, n])} /> <span>{n}{notes[n] && notes[n] !== n && <small>{notes[n]}</small>}</span></label>
           ))}
         </fieldset>
       )}
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="submit" className="button" disabled={busy || !name.trim() || names.length === 0}>{busy ? "Adding…" : "Put it on the table"}</button>
+      <button type="submit" className="button" disabled={busy || opening || !name.trim() || names.length === 0}>{busy ? "Adding…" : "Put it on the table"}</button>
     </form>
   );
 }

@@ -12,7 +12,7 @@ const TIMEOUT = 25_000;
  */
 export const readRecipe = action({
   args: { hostKey: v.string(), url: v.string() },
-  returns: v.object({ name: v.string(), ingredients: v.array(v.string()) }),
+  returns: v.object({ name: v.string(), ingredients: v.array(v.object({ name: v.string(), line: v.string() })) }),
   handler: async (ctx, args) => {
     const url = publicPage(args.url);
     await ctx.runMutation(internal.limits.spend, { hostKey: args.hostKey, on: "recipe" });

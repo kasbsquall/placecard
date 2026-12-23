@@ -43,11 +43,14 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
   const [error, setError] = useState("");
   const [muted, toggleMuted] = useMuted();
   const offline = useOffline();
-  // Only the sample carries a guest's key here: the card beside the table stands in for that guest's phone.
-  useSeen(guestKey, card, offline);
   const remove = useMutation(api.guests.remove);
   const clear = useMutation(api.dinners.clear);
   const beside = useRef<HTMLElement>(null);
+
+  const chosen = table?.guests.find((g) => g.id === only);
+  // Only the sample carries a guest's key: that guest's card is live beside the table, standing in for their phone.
+  const live = !!card && (!chosen || chosen.id === table?.guests[0]?.id);
+  useSeen(live ? guestKey : undefined, card, offline);
 
   if (table === undefined) return <Laying />;
   if (table === null) return <Gone />;
@@ -57,10 +60,8 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
   const ingredient = open?.kind === "label" ? dish?.ingredients.find((i) => i.id === open.id) : undefined;
   const invite = fullLink(path.join(table.inviteKey));
   const close = () => setOpen(null);
-  const guest = table.guests.find((g) => g.id === only);
-  // In the sample, the first guest is the one whose phone is live beside the table.
-  const live = card && (!guest || guest.id === table.guests[0]?.id);
-  const changed = table.dishes.filter((d) => d.lastSwap);
+  const guest = chosen;
+  const changed = table.dishes.some((d) => d.lastSwap);
   const attempt = async (work: () => Promise<unknown>) => {
     setError("");
     try {
@@ -84,14 +85,14 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
         <ul className="seats" aria-label="Guests">
           {table.guests.map((g, i) => {
             const expired = table.dishes.filter((d) => d.answers.some((a) => a.guestId === g.id && a.expired)).length;
-            const upToDate = changed.every((d) => d.answers.some((a) => a.guestId === g.id && a.seen));
+            const upToDate = table.dishes.every((d) => d.answers.some((a) => a.guestId === g.id && a.seen));
             const Eye = upToDate ? EyeIcon : EyeSlashIcon;
             return (
               <li key={g.id} style={{ "--i": Math.min(i, 7) } as React.CSSProperties}>
                 <button type="button" className={`place ${expired > 0 ? "place-expired" : ""}`} aria-pressed={guest?.id === g.id} onClick={() => setOnly(only === g.id ? undefined : g.id)}>
                   <strong>{g.name}</strong>
                   <span>{g.avoids.length > 0 ? g.avoids.join(", ") : "nothing listed"}</span>
-                  {changed.length > 0 && <small><Eye weight="light" size={16} aria-hidden /> {upToDate ? "Saw the latest" : "Hasn't seen it yet"}</small>}
+                  {changed && <small><Eye weight="light" size={16} aria-hidden /> {upToDate ? "Saw the latest" : "Hasn't seen it yet"}</small>}
                   {expired > 0 && <em>{count(expired, "answer")} expired</em>}
                 </button>
               </li>
@@ -123,7 +124,7 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
       </main>
 
       <aside className="beside" ref={beside}>
-        {guestKey && live ? (
+        {guestKey && live && card ? (
           <>
             <p className="beside-line"><DeviceMobileIcon weight="light" size={20} aria-hidden /> What {card.name}'s phone shows right now. <a href={path.card(guestKey)} target="_blank" rel="noreferrer">Open it</a></p>
             <GuestCard card={card} offline={offline} />
@@ -143,7 +144,7 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
 
       {open?.kind === "add" && <Sheet title="Add a dish" onClose={close}><AddDish hostKey={hostKey} onDone={close} /></Sheet>}
       {dish && ingredient && (
-        <Sheet key={ingredient.id} title={`Label for the ${ingredient.name}`} onClose={close} wide>
+        <Sheet key={`${ingredient.id}:${ingredient.swaps}`} title={`Label for the ${ingredient.name}`} onClose={close} wide>
           <ReadLabel hostKey={hostKey} dish={dish} ingredient={ingredient} guests={table.guests} sample={table.sample} onDone={close} />
         </Sheet>
       )}

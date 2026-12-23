@@ -21,10 +21,10 @@ export const find = action({
   handler: async (ctx, args): Promise<{ code: string; name: string; text: string; updatedAt: number }> => {
     const code = realBarcode(args.barcode);
     if (!code) throw new ConvexError("That number doesn't add up. Check the digits under the bars.");
-    await ctx.runMutation(internal.limits.spend, { hostKey: args.hostKey, on: "barcode" });
-
     const known: Doc<"products"> | null = await ctx.runQuery(internal.barcodes.known, { code });
-    if (known && known.fetchedAt > Date.now() - FRESH) return pick(known);
+    const saved = known !== null && known.fetchedAt > Date.now() - FRESH;
+    await ctx.runMutation(internal.limits.spend, { hostKey: args.hostKey, on: "barcode", saved });
+    if (saved) return pick(known);
 
     let label: ReturnType<typeof labelFrom>;
     try {
