@@ -41,7 +41,7 @@ export const setAvoids = mutation({
   handler: async (ctx, args) => {
     const guest = await ctx.db.query("guests").withIndex("by_guestKey", (q) => q.eq("guestKey", args.guestKey)).unique();
     if (!guest) throw new ConvexError("This dinner is over or the link is wrong.");
-    await limitEdit(ctx, "guestEdit", guest.dinnerId);
+    await limitEdit(ctx, "guestEdit", guest._id);
     const avoids = cleanAvoids(args.avoids);
     await ctx.db.patch("guests", guest._id, { avoids });
     for (const dish of await dishesOf(ctx, guest.dinnerId)) await answerDish(ctx, dish._id, { ...guest, avoids });

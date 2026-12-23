@@ -1,23 +1,23 @@
 import { ClockCountdownIcon, EyeSlashIcon, MagnifyingGlassIcon, WarningDiamondIcon, WifiSlashIcon } from "@phosphor-icons/react";
 import { Fragment } from "react";
 import { picture } from "../lib/picture";
-import { CLEAR, list, timeOf } from "../lib/talk";
+import { clearFor, list, timeOf } from "../lib/talk";
 import type { CardView, Hit } from "../lib/types";
 
 type Row = CardView["dishes"][number];
 const rank = ({ answer }: Row) => (!answer || answer.expired ? 0 : answer.status === "found" ? 1 : answer.status === "unread" ? 2 : 3);
-const old = (a: NonNullable<Row["answer"]>) =>
-  a.status === "found" ? list(a.hits.map((h) => `${h.avoid} in “${h.quote}”`)) : a.status === "unread" ? "Not read yet" : CLEAR;
+const old = (a: NonNullable<Row["answer"]>, avoids: string[]) =>
+  a.status === "found" ? list(a.hits.map((h) => `${h.avoid} in “${h.quote}”`)) : a.status === "unread" ? "Not read yet" : clearFor(avoids);
 
 /** One line per food and ingredient, however many times the label names it. */
 const byFood = (hits: Hit[]) => Object.values(Object.groupBy(hits, (h) => `${h.ingredientId} ${h.avoid}`)) as Hit[][];
 
-function Answer({ row }: { row: Row }) {
+function Answer({ row, avoids }: { row: Row; avoids: string[] }) {
   const { answer, lastSwap } = row;
   if (!answer || answer.expired) {
     return (
       <div className="answer answer-expired">
-        {answer && <p className="was"><span className="sr-only">Old answer, no longer valid: </span><s>{old(answer)}</s></p>}
+        {answer && <p className="was"><span className="sr-only">Old answer, no longer valid: </span><s>{old(answer, avoids)}</s></p>}
         <p><ClockCountdownIcon weight="light" size={20} aria-hidden /> <span><b>Expired.</b> {lastSwap ? `The ${lastSwap.from} changed at ${timeOf(lastSwap.at)}. ` : ""}Wait for the new label.</span></p>
       </div>
     );
@@ -41,7 +41,7 @@ function Answer({ row }: { row: Row }) {
   return answer.status === "unread" ? (
     <div className="answer"><p><EyeSlashIcon weight="light" size={20} aria-hidden /> <span>Can't answer yet. Nobody has read the {list(answer.unread)}.</span></p></div>
   ) : (
-    <div className="answer"><p><MagnifyingGlassIcon weight="light" size={20} aria-hidden /> <span>{CLEAR}</span></p></div>
+    <div className="answer"><p><MagnifyingGlassIcon weight="light" size={20} aria-hidden /> <span>{clearFor(avoids)}</span></p></div>
   );
 }
 
@@ -62,12 +62,12 @@ export function GuestCard({ card, offline, children }: { card: CardView; offline
             <img src={`/table/${!offline && row.answer?.expired !== false ? "covered" : picture(row)}.webp`} alt="" width={72} height={68} />
             <div>
               <h3>{row.name}</h3>
-              {offline ? <p className="answer">Can't check while you're offline.</p> : <Answer row={row} />}
+              {offline ? <p className="answer">Can't check while you're offline.</p> : <Answer row={row} avoids={card.avoids} />}
             </div>
           </li>
         ))}
       </ul>
-      <footer>“{CLEAR}” isn't a promise. It covers the words on the labels, and nothing about shared pans, knives or “may contain” risks. Ask the cook.</footer>
+      <footer>We only check words on labels. Nothing here says a dish is safe, and we can't know about shared pans or knives. Ask the cook.</footer>
     </article>
   );
 }

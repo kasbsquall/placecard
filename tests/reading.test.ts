@@ -2,6 +2,8 @@ import { describe, expect, test } from "vitest";
 import { answerFor, findIn } from "../convex/lib/reading";
 import { realBarcode } from "../convex/lib/barcode";
 import { ingredientName } from "../convex/lib/recipe";
+import { cleanAvoids } from "../convex/lib/table";
+import { labelFor, labelOn } from "../convex/lib/webLabel";
 import { parseSwap } from "../convex/lib/swapSentence";
 
 const quotes = (text: string, avoid: string) => findIn(text, avoid).map((s) => s.quote);
@@ -118,11 +120,37 @@ describe("recipe lines", () => {
   test.each([
     ["2 garlic cloves finely chopped", "garlic cloves"], ["1 tbsp olive oil plus extra for the dish", "olive oil"], ["2 x 400g cans chopped tomatoes", "chopped tomatoes"], ["500g beef mince", "beef mince"], ["1 1/2 cups all-purpose flour", "all-purpose flour"],
     ["125g ball mozzarella roughly torn", "mozzarella"], ["large handful basil leaves torn (optional)", "basil leaves"],
-    ["1/2 teaspoon Worcestershire sauce", "Worcestershire sauce"], ["salt", "salt"], ["2 large eggs, beaten", "eggs"], ["1 (14 oz) can coconut milk", "coconut milk"], ["400ml/14fl oz milk", "oz milk"],
+    ["1/2 teaspoon Worcestershire sauce", "Worcestershire sauce"], ["salt", "salt"], ["1 lb boneless, skinless chicken thighs", "skinless chicken thighs"], ["1 cup unsalted, roasted cashews", "roasted cashews"], ["2 large eggs, beaten", "eggs"], ["1 (14 oz) can coconut milk", "coconut milk"], ["400ml/14fl oz milk", "oz milk"],
   ])("%s is %s", (line, name) => expect(ingredientName(line)).toBe(name));
 });
 
 test("barcodes are checked like a till does", () => {
   for (const code of ["041196910759", "0041196910759", "96385074", "4006381333931"]) expect(realBarcode(code)).toBe(code);
   for (const code of ["041196910758", "123", "abc", "0411969107590000"]) expect(realBarcode(code)).toBeNull();
+});
+
+describe("a label that names only the family", () => {
+  test.each([["cashews", "Contains: tree nuts"], ["walnuts", "contains nuts"], ["salmon", "Contains: fish"], ["shrimp", "Contains: crustacean shellfish"], ["whey", "Contains: milk"],
+    ["celiac", "wheat flour"], ["celiac", "malted barley"], ["mayo", "Contains: egg"]])("%s is flagged by %s", (avoid, text) => expect(findIn(text, avoid)).toHaveLength(1));
+  test.each([["cashews", "almonds, coconut"], ["salmon", "tuna"], ["cashews", "nutmeg"], ["whey", "coconut milk"], ["milk", "dairy-free spread"], ["wheat", "gluten free oats"]])("%s isn't flagged by %s", (avoid, text) => expect(findIn(text, avoid)).toHaveLength(0));
+  test("what guests type around a food is dropped", () => expect(cleanAvoids(["Nut allergy", "allergic to shrimp", "celiac disease", "lactose intolerant"])).toEqual(["nut", "shrimp", "celiac", "lactose"]));
+});
+
+describe("labels found on the web", () => {
+  const page = (markdown: string, title = "Harvest Panko Bread Crumbs", url = "https://example.com/p") => ({ title, url, markdown });
+  test("copies the list and the allergen lines after it", () => {
+    expect(labelOn("## Ingredients & Allergens:\n\nIngredients: Unsweetened chocolate, cane sugar, **soy** lecithin.\n\nMay contain milk.\n\n### 20% off")).toBe("Unsweetened chocolate, cane sugar, soy lecithin.\nMay contain milk.");
+    expect(labelOn("Ingredients\n\nWheat Flour, Cane Sugar, Yeast, Salt.\n\nContains\n\nWheat.\n\nNutrition Facts\n\nContains 4 servings")).toBe("Wheat Flour, Cane Sugar, Yeast, Salt.\nContains: Wheat.");
+  });
+  test("doesn't take menus or one-word entries for a label", () => {
+    expect(labelOn("[Baking Ingredients](https://a.com/x,y,z)\n\nPantry\n\nIngredients\n\nAdd to cart")).toBeNull();
+    expect(labelOn("no list here")).toBeNull();
+    expect(labelOn("Ingredients: bread crumbs [enriched flour (wheat flour, niacin, iron) corn syrup")).toBeNull();
+  });
+  test("only believes a page about that product", () => {
+    const text = "Ingredients: wheat flour, salt, yeast";
+    expect(labelFor("Harvest panko", [page(text, "Kikko panko"), page(text)])?.title).toBe("Harvest Panko Bread Crumbs");
+    expect(labelFor("Harvest panko", [page(text, "Panko", "https://www.harvestfoods.com/panko")])).not.toBeNull();
+    expect(labelFor("Harvest panko", [page(text, "Best panko of 2026")])).toBeNull();
+  });
 });

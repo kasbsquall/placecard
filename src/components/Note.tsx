@@ -6,7 +6,7 @@ import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { canRecord, useRecorder } from "../lib/recorder";
 import { play } from "../lib/sound";
-import { count, explain } from "../lib/talk";
+import { count, explain, siteOf } from "../lib/talk";
 import type { Table } from "../lib/types";
 
 type Which = { ids: Id<"ingredients">[]; product: string | null };
@@ -28,6 +28,7 @@ export function Note({ table, hostKey, onRead, onAdd, onCard }: {
 
   const held = table.dishes.filter((d) => d.onHold);
   const last = held.toSorted((a, b) => (b.lastSwap?.at ?? 0) - (a.lastSwap?.at ?? 0))[0];
+  const lookup = last?.ingredients.find((i) => i.id === last.waitingOn[0])?.lookup;
   const view = table.dishes.length === 0 ? "empty" : which ? "which" : last && !another ? "expired" : "ask";
 
   // The button that was just pressed is gone when the paper changes, so focus moves to its new heading.
@@ -109,7 +110,8 @@ export function Note({ table, hostKey, onRead, onAdd, onCard }: {
           <h1 tabIndex={-1}>You swapped the {last.lastSwap?.from}.</h1>
           {last.lastSwap && last.lastSwap.to !== last.lastSwap.from && <p>Now it's {last.lastSwap.to}.</p>}
           <p className="note-count">{count(expired, "answer")} expired.</p>
-          <button type="button" className="button" onClick={() => onRead(last.waitingOn[0])}>Read the new label</button>
+          <button type="button" className="button" onClick={() => onRead(last.waitingOn[0])}>{lookup?.state === "found" ? "Check the label we found" : "Read the new label"}</button>
+          {lookup && <p className="note-small">{lookup.state === "looking" ? "Looking for its label online…" : lookup.state === "found" ? `Found on ${siteOf(lookup.url)}. It counts once you compare it with your pack.` : "No label online. Copy it from the pack."}</p>}
           {held.length > 1 && <p className="note-small">{count(held.length, "dish", "dishes")} on hold.</p>}
           {problem}
           <div className="note-more">
@@ -159,7 +161,7 @@ export function Note({ table, hostKey, onRead, onAdd, onCard }: {
           </form>
           {listening ? null : another && last
             ? <button type="button" className="text-button" onClick={() => setAnother(false)}>Back to the {last.lastSwap?.from}</button>
-            : table.sample && <button type="button" className="text-button" disabled={busy} onClick={() => tell("I swapped the breadcrumbs")}>Try “I swapped the breadcrumbs”</button>}
+            : table.sample && <button type="button" className="text-button" disabled={busy} onClick={() => tell("I swapped the breadcrumbs for Progresso Italian Style")}>Try “I swapped the breadcrumbs for Progresso Italian Style”</button>}
         </>
       )}
     </section>

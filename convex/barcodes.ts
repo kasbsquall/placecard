@@ -62,3 +62,17 @@ export const remember = internalMutation({
     return null;
   },
 });
+
+/** Labels past their week, or their month for ones from the web, go a batch at a time. */
+export const forget = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const old = await ctx.db.query("products").withIndex("by_fetchedAt", (q) => q.lt("fetchedAt", Date.now() - FRESH)).take(200);
+    for (const product of old) await ctx.db.delete("products", product._id);
+    const web = await ctx.db.query("webLabels").withIndex("by_fetchedAt", (q) => q.lt("fetchedAt", Date.now() - 30 * DAY)).take(200);
+    for (const label of web) await ctx.db.delete("webLabels", label._id);
+    if (old.length === 200 || web.length === 200) await ctx.scheduler.runAfter(0, internal.barcodes.forget, {});
+    return null;
+  },
+});

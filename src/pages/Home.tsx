@@ -11,7 +11,7 @@ export function Home() {
   const create = useMutation(api.dinners.create);
   const [own, setOwn] = useState(false);
   const [title, setTitle] = useState("");
-  const [when, setWhen] = useState("");
+  const [day, setDay] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -34,7 +34,9 @@ export function Home() {
     e.preventDefault();
     void start(async () => {
       const [hostKey, inviteKey] = [newKey(), newKey()];
-      await create({ hostKey, inviteKey, title, when });
+      const at = day ? new Date(day).getTime() : undefined;
+      const when = at ? new Intl.DateTimeFormat("en", { weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(at) : "";
+      await create({ hostKey, inviteKey, title, when, ...(at ? { at } : {}) });
       return path.table(hostKey);
     });
   };
@@ -45,12 +47,12 @@ export function Home() {
       <div className="home-card">
         <p className="brand">Placecard</p>
         <h1>You swapped the breadcrumbs. Maya's answer just expired.</h1>
-        <p>A live table for dinners with food allergies. Every answer quotes the label it came from. Change one ingredient and that dish goes on hold, on every guest's phone, until someone reads the new label.</p>
-        <p className="home-fact"><strong>44%</strong> <span>of the time, a different pack of breadcrumbs names an allergen the first one didn't. We compared 83 real US labels.</span></p>
+        <p>A live table for dinners with food allergies. Every answer quotes the label it came from. Change one ingredient and that dish goes on hold on every open card until someone reads the new label. You see who still needs telling.</p>
+        <p className="home-fact"><strong>44%</strong> <span>of the time, a second pack of breadcrumbs lists a major allergen the first one doesn't. That's every pair of 83 US labels on Open Food Facts.</span></p>
         {own ? (
           <form onSubmit={mine} className="home-form">
             <label className="field">Dinner <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} required autoFocus placeholder="Friday at ours" /></label>
-            <label className="field">When, if you like <input value={when} onChange={(e) => setWhen(e.target.value)} maxLength={40} placeholder="7:30 PM" /></label>
+            <label className="field">When, if you like <input type="datetime-local" value={day} onChange={(e) => setDay(e.target.value)} /></label>
             <button type="submit" className="button" disabled={busy}>{busy ? "Setting…" : "Set the table"}</button>
           </form>
         ) : (
@@ -60,7 +62,7 @@ export function Home() {
           </div>
         )}
         {error && <p className="error" role="alert">{error}</p>}
-        <p className="home-small">No account. Placecard checks the words on a label. It doesn't cover shared pans or “may contain” risks, and it never tells anyone a dish is safe.</p>
+        <p className="home-small">No account. Placecard checks the words on a label. It can't know about shared pans or knives, and it never tells anyone a dish is safe.</p>
       </div>
     </main>
   );

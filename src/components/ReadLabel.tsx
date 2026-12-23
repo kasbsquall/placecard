@@ -2,7 +2,7 @@ import { useMutation } from "convex/react";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { play } from "../lib/sound";
-import { dayOf, explain, list } from "../lib/talk";
+import { dayOf, explain, list, siteOf } from "../lib/talk";
 import type { Dish, Guest, Ingredient } from "../lib/types";
 import { Barcode } from "./Barcode";
 import { Label } from "./Label";
@@ -15,7 +15,11 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
 }) {
   const read = useMutation(api.dishes.readLabel);
   const canSample = sample && dish.art === "beans";
-  const [text, setText] = useState("");
+  // Until the cook types, the sheet shows the label Firecrawl found for this swap, if there is one.
+  const [typed, setTyped] = useState<string | null>(null);
+  const web = typed === null && ingredient.lookup?.state === "found" ? ingredient.lookup : null;
+  const text = typed ?? web?.text ?? "";
+  const setText = setTyped;
   const [looking, setLooking] = useState(false);
   const [found, setFound] = useState<{ name: string; updatedAt: number } | null>(null);
   const [error, setError] = useState("");
@@ -90,6 +94,11 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
       <div className="reading-side">
         {ingredient.previousText && <p className="before"><b>Before the swap</b>{ingredient.previousText}</p>}
         <p>Copy everything, including any “Contains” line. We only check the words you give us.</p>
+        {ingredient.lookup?.state === "looking" && typed === null && <p role="status">Looking for this product's label online…</p>}
+        {ingredient.lookup?.state === "none" && typed === null && <p role="status">We couldn't find this product's label online. Copy it from the pack.</p>}
+        {web && (
+          <p role="status">Firecrawl found this on <a href={web.url} target="_blank" rel="noreferrer">{siteOf(web.url)}</a>, under “{web.title}”. Makers change recipes. Check every word against your pack first.</p>
+        )}
         {found && (
           <p role="status"><b>{found.name}</b>, from Open Food Facts{found.updatedAt > 0 && `, last edited ${dayOf(found.updatedAt)}`}. People type these in, and recipes change. Check every word against your pack first.</p>
         )}
@@ -97,8 +106,8 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
           <button type="button" className="text-button" onClick={() => { setText(SAMPLE_LABEL); setFound(null); }}>Fill in the made-up sample label</button>
         )}
         {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" form="label" className="button" disabled={busy || looking || !text.trim()}>{busy ? "Reading…" : found ? "It matches my pack. Read it" : "Read this label"}</button>
-        <Barcode hostKey={hostKey} onLook={(now) => { setLooking(now); if (now && found) { setFound(null); setText(""); } }} onFound={(label) => { setFound(label); setText(label.text); setError(""); }} />
+        <button type="submit" form="label" className="button" disabled={busy || looking || !text.trim()}>{busy ? "Reading…" : found || web ? "It matches my pack. Read it" : "Read this label"}</button>
+        <Barcode hostKey={hostKey} onLook={(now) => { setLooking(now); if (now && (found || web)) { setFound(null); setText(""); } }} onFound={(label) => { setFound(label); setText(label.text); setError(""); }} />
       </div>
     </div>
   );

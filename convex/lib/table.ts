@@ -40,7 +40,7 @@ export async function newGuestKey(ctx: QueryCtx, guestKey: string): Promise<stri
 /** "Kiwi and mango." becomes two foods, with nothing around them that would stop a match. */
 export function cleanAvoids(avoids: string[]): string[] {
   const foods = avoids.flatMap((a) => a.normalize("NFC").toLowerCase().split(/[,;/&\n]|\band\b/));
-  const list = [...new Set(foods.map((f) => f.trim().replace(/^(?:no|any|all)\s+/, "").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")).filter(Boolean))];
+  const list = [...new Set(foods.map((f) => f.trim().replace(/^(?:no|any|all|allergic to|allergy to)\s+/, "").replace(/\s+(?:allerg(?:y|ies)|intoleran(?:t|ce)|disease)$/, "").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")).filter(Boolean))];
   if (list.length > LIMITS.avoids) throw fail(`List up to ${LIMITS.avoids} foods.`);
   if (list.some((a) => a.length < 2 || a.length > 40)) throw fail("Name each food in 2 to 40 letters.");
   return list;

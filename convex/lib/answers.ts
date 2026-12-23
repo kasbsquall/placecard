@@ -1,19 +1,45 @@
+import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { limits } from "../limits";
 import { answerFor } from "./reading";
+import { searchFor } from "./webLabel";
 import { clean, fail, guestsOf, ingredientsOf, LIMITS } from "./table";
 
 // The rule the app is built on: an answer counts only while its version is its dish's version.
 
+/**
+ * Swaps ingredients. Every answer for their dishes expires in this transaction, and if the new
+ * product has a name, the search for its label is scheduled in it too: both happen or neither does.
+ */
+export async function swapIngredients(ctx: MutationCtx, dinner: Doc<"dinners">, ids: Id<"ingredients">[], product?: string) {
+  const swapped: { id: Id<"ingredients">; swaps: number; from: string }[] = [];
+  for (const id of new Set(ids)) swapped.push(await swapOne(ctx, dinner, id, product));
+  if (!product || swapped.length === 0) return;
+  const search = searchFor(product, swapped[0].from);
+  const kept = await ctx.db.query("webLabels").withIndex("by_search", (q) => q.eq("search", search)).first();
+  const put = async (lookup: Doc<"ingredients">["lookup"]) => {
+    for (const { id } of swapped) await ctx.db.patch("ingredients", id, { lookup });
+  };
+  if (kept) return put({ state: "found", title: kept.title, url: kept.url, text: kept.text });
+  // Out of allowance only means no suggestion. It never stops a swap.
+  const allowed = (await limits.limit(ctx, "label", { key: dinner._id })).ok && (await limits.limit(ctx, "allLabel")).ok;
+  if (!allowed) return;
+  await put({ state: "looking" });
+  await ctx.scheduler.runAfter(0, internal.firecrawl.findLabel, { product: product.trim(), search, swapped: swapped.map(({ id, swaps }) => ({ id, swaps })) });
+}
+
 /** Every answer the dish had stops counting: its version moved and theirs didn't. */
-export async function swapIngredient(ctx: MutationCtx, dinner: Doc<"dinners">, id: Id<"ingredients">, product?: string) {
+async function swapOne(ctx: MutationCtx, dinner: Doc<"dinners">, id: Id<"ingredients">, product?: string) {
   const { ingredient, dish } = await onTable(ctx, dinner, id);
   const name = product === undefined ? ingredient.name : clean(product, LIMITS.name, "the new product");
   const wasRead = ingredient.text !== undefined;
+  const swaps = (ingredient.swaps ?? 0) + 1;
   await ctx.db.patch("ingredients", id, {
     name,
     text: undefined,
-    swaps: (ingredient.swaps ?? 0) + 1,
+    lookup: undefined,
+    swaps,
     previousName: wasRead ? ingredient.name : (ingredient.previousName ?? ingredient.name),
     previousText: ingredient.text ?? ingredient.previousText,
   });
@@ -22,6 +48,7 @@ export async function swapIngredient(ctx: MutationCtx, dinner: Doc<"dinners">, i
     waitingOn: [...new Set([...dish.waitingOn, id])],
     lastSwap: { from: ingredient.name, to: name, at: Date.now() },
   });
+  return { id, swaps, from: ingredient.name };
 }
 
 /**

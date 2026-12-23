@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { answerDish } from "./lib/answers";
@@ -8,18 +8,20 @@ import { limits } from "./limits";
 
 const keys = { hostKey: v.string(), inviteKey: v.string() };
 
-/** Starts an empty table. It clears itself a week later. */
+/** Starts an empty table. It clears itself a week from now, or two days after the dinner if that's later. */
 export const create = mutation({
-  args: { ...keys, title: v.string(), when: v.string() },
+  args: { ...keys, title: v.string(), when: v.string(), at: v.optional(v.number()) },
   returns: v.null(),
   handler: async (ctx, args) => {
     await limits.limit(ctx, "newDinner", { throws: true });
+    const now = Date.now();
+    if (args.at !== undefined && !(args.at > now - DAY && args.at < now + 120 * DAY)) throw new ConvexError("Pick a day in the next four months.");
     await ctx.db.insert("dinners", {
       ...(await newDinnerKeys(ctx, args.hostKey, args.inviteKey)),
       title: clean(args.title, LIMITS.name, "a name for the dinner"),
       when: args.when.trim().slice(0, 40),
       sample: false,
-      expiresAt: Date.now() + 7 * DAY,
+      expiresAt: Math.max(now + 7 * DAY, (args.at ?? 0) + 2 * DAY),
     });
     return null;
   },
@@ -79,7 +81,7 @@ export const table = query({
         lastSwap: dish.lastSwap ?? null,
         ingredients: ingredients
           .filter((i) => i.dishId === dish._id)
-          .map(({ _id, name, text, swaps, previousText }) => ({ id: _id, name, text: text ?? null, swaps: swaps ?? 0, previousText: previousText ?? null })),
+          .map(({ _id, name, text, swaps, previousText, lookup }) => ({ id: _id, lookup: lookup ?? null, name, text: text ?? null, swaps: swaps ?? 0, previousText: previousText ?? null })),
         answers: answers
           .filter((a) => a.dishId === dish._id)
           .map((a) => ({

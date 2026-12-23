@@ -10,6 +10,10 @@ export const limits = new RateLimiter(components.rateLimiter, {
   newDinner: { kind: "token bucket", rate: 300, period: HOUR, capacity: 60 },
   allEdits: { kind: "token bucket", rate: 1500, period: MINUTE, capacity: 800 },
   hostEdit: { kind: "token bucket", rate: 60, period: MINUTE, capacity: 40 },
+  // A swap warns people, so it has its own allowance and nothing else can use it up.
+  swap: { kind: "token bucket", rate: 60, period: MINUTE, capacity: 40 },
+  label: { kind: "token bucket", rate: 4, period: MINUTE, capacity: 4 },
+  allLabel: { kind: "token bucket", rate: 100, period: 24 * HOUR, capacity: 40 },
   voice: { kind: "token bucket", rate: 10, period: MINUTE, capacity: 6 },
   allVoice: { kind: "token bucket", rate: 200, period: HOUR, capacity: 60 },
   recipe: { kind: "token bucket", rate: 4, period: MINUTE, capacity: 4 },
@@ -22,8 +26,8 @@ export const limits = new RateLimiter(components.rateLimiter, {
 });
 
 /** Guests have their own allowance, so a busy guest can never hold up the cook's swap. */
-export async function limitEdit(ctx: MutationCtx, name: "hostEdit" | "guestEdit", dinnerId: Id<"dinners">) {
-  await limits.limit(ctx, name, { key: dinnerId, throws: true });
+export async function limitEdit(ctx: MutationCtx, name: "hostEdit" | "guestEdit", who: Id<"dinners"> | Id<"guests">) {
+  await limits.limit(ctx, name, { key: who, throws: true });
   await limits.limit(ctx, "allEdits", { throws: true });
 }
 

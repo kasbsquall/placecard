@@ -3,7 +3,7 @@
  * but only these rules say what the words mean, and each flag carries the words behind it.
  * When in doubt they flag: a wrong flag costs a second look, a missed one costs much more.
  */
-import { ALIASES, ALSO, LOOKALIKES, MAJOR, WORDS, type Major } from "./foods";
+import { ALIASES, ALSO, FAMILY, LOOKALIKES, MAJOR, WORDS, type Major } from "./foods";
 
 export type Span = { avoid: string; quote: string; start: number; end: number };
 
@@ -43,16 +43,21 @@ function widen(text: string, from: number, to: number): { start: number; end: nu
   return end - start > 70 ? { start: from, end: to } : { start, end };
 }
 
+/** A label can stop at the family: "Contains: tree nuts" has to reach a guest who wrote "cashews". */
+const familyOf = (word: string) =>
+  MAJOR.filter((major) => new RegExp(`^(?:${WORDS[major].join("|")})(?:es|s)?$`, "i").test(word));
+
 /** Finds every place `text` names something in `avoid`. Offsets point into the original text. */
 export function findIn(text: string, avoid: string): Span[] {
   const word = fold(avoid.normalize("NFC")).trim().toLowerCase();
   if (!word) return [];
   const folded = fold(text);
   const majors = isMajor(word) ? [word] : (ALIASES[word] ?? []);
-  const found = majors.flatMap((major) => {
+  const families = majors.length > 0 ? [] : familyOf(word);
+  const found = [...majors, ...families].flatMap((major) => {
     const hidden = (LOOKALIKES[major] ?? []).reduce(
       (t, phrase) => t.replace(new RegExp(`\\b${phrase}\\b`, "gi"), (m) => "\u0000".repeat(m.length)), folded);
-    return [...hidden.matchAll(wholeWords(WORDS[major]))];
+    return [...hidden.matchAll(wholeWords(families.length > 0 ? FAMILY[major] : WORDS[major]))];
   });
   if (!isMajor(word)) found.push(...folded.matchAll(wholeWords([...singulars(word), ...(ALSO[word] ?? [])])));
   const spans: Span[] = [];

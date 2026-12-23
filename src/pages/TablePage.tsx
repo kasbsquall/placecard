@@ -75,7 +75,7 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
     <div className="table-page linen">
       <header className="top">
         <a className="brand" href="/">Placecard</a>
-        <p>{table.title}{table.when && `, ${table.when}`}{table.sample && <span className="made-up">Made-up dinner and labels</span>}</p>
+        <p>{table.title}{table.when && `, ${table.when}`}{table.sample && <span className="made-up">Made-up dinner</span>}</p>
         <button type="button" className="icon-button on-linen" onClick={toggleMuted} aria-pressed={muted} aria-label="Mute sounds">
           {muted ? <SpeakerSlashIcon weight="light" size={22} /> : <SpeakerHighIcon weight="light" size={22} />}
         </button>
@@ -92,7 +92,7 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
                 <button type="button" className={`place ${expired > 0 ? "place-expired" : ""}`} aria-pressed={guest?.id === g.id} onClick={() => setOnly(only === g.id ? undefined : g.id)}>
                   <strong>{g.name}</strong>
                   <span>{g.avoids.length > 0 ? g.avoids.join(", ") : "nothing listed"}</span>
-                  {changed && <small><Eye weight="light" size={16} aria-hidden /> {upToDate ? "Saw the latest" : "Hasn't seen it yet"}</small>}
+                  {changed && <small><Eye weight="light" size={16} aria-hidden /> {upToDate ? "Got the update" : "Hasn't opened it yet"}</small>}
                   {expired > 0 && <em>{count(expired, "answer")} expired</em>}
                 </button>
               </li>

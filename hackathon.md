@@ -2,7 +2,7 @@
 
 - **Project:** Placecard
 - **Event:** Build Break
-- **What it does:** A live dinner table for guests with food allergies: when the cook swaps an ingredient, every answer about that dish expires on every guest's phone until someone reads the new label.
+- **What it does:** A live dinner table for guests with food allergies: an answer is only good for the pack it was read from, so when the cook swaps an ingredient, every answer about that dish expires on every open card until someone reads the new label.
 - **Live app:** https://basic-pigeon-234.convex.site
 - **Repo:** none
 - **Frontend:** Convex static hosting
@@ -13,13 +13,13 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI speech to text)
 - **Started:** 2026-12-22T23:22:18Z
-- **Last updated:** 2026-12-23T22:25:00Z
+- **Last updated:** 2026-12-23T22:30:00Z
 
 ## Partner evidence
 
-- **Convex:** holds the whole rule. Each answer stores the dish version it was written for, and a swap raises that version in the same transaction, so every open card shows the answer as expired (`convex/schema.ts`, `convex/lib/answers.ts`, `convex/dishes.ts`, `convex/dinners.ts`, `convex/guests.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
-- **Firecrawl:** opens the recipe link a cook pastes, from a Convex action, so the ingredient list doesn't have to be typed (`convex/firecrawl.ts`, `convex/lib/recipe.ts`)
-- **AssemblyAI:** writes down "I swapped the breadcrumbs" when the cook's hands are full. This table's ingredients go along as expected words (`convex/assemblyai.ts`, `src/lib/recorder.ts`)
+- **Convex:** holds the whole rule. Each answer stores the dish version it was written for, and a swap raises that version in the same transaction, so every open card shows the answer as expired. A search result that comes back late is dropped if the ingredient changed again (`convex/schema.ts`, `convex/lib/answers.ts`, `convex/dishes.ts`, `convex/dinners.ts`, `convex/guests.ts`, `convex/crons.ts`, `convex/convex.config.ts`)
+- **Firecrawl:** goes to find the new label. A swap that names its product schedules a web search in the same transaction that expires the answers. The label it finds appears on the table for the cook to compare with the pack. It also reads recipe links (`convex/firecrawl.ts`, `convex/lib/answers.ts`, `convex/lib/webLabel.ts`, `convex/lib/recipe.ts`)
+- **AssemblyAI:** writes down "I swapped the breadcrumbs for Progresso Italian Style" when the cook's hands are full. This table's ingredients go along as expected words (`convex/assemblyai.ts`, `src/lib/recorder.ts`)
 
 ## Log
 
@@ -36,4 +36,7 @@ Added voice. The browser records one sentence, a Convex action sends it to Assem
 Published on Convex static hosting. Added recipe links through Firecrawl and labels by barcode from Open Food Facts, both from Convex actions with a limit per table and one for the whole app. A barcode label is kept for a week, and the cook compares it with the pack before it counts. Each guest's phone now reports the version it is showing, so the cook sees who has the latest answer and who still needs telling (`convex/firecrawl.ts`, `convex/barcodes.ts`, `convex/limits.ts`, `src/lib/seen.ts`).
 
 ### 2026-12-23 - 3bf9b40
-Measured it on 696 real US labels. Between two different packs of breadcrumbs, the second names a major allergen the first didn't in 3,013 of 6,806 pairs (44%), which is the reason answers expire. Our rules find 746 of the 766 allergens listed for those products from the ingredient list alone. The ingredient list never names the other 20, so the app asks for the "Contains" line, and a barcode lookup brings the listed allergens along. With those, all 766 are found. The first run exposed a real gap ("cashewnuts" as one word), now fixed. `npm test` repeats the numbers. A review also found that a label could land on the product that replaced it when two people edit at once, so the label sheet now starts over after every swap (`tests/labels.test.ts`, `convex/lib/foods.ts`, `src/pages/TablePage.tsx`).
+Measured it on 696 real US labels. Between two different packs of breadcrumbs, the second names a major allergen the first didn't in 3,013 of 6,806 pairs (44%), which is the reason answers expire. Our rules find 746 of the 766 allergens listed for those products from the ingredient list alone. Searching for the plain names finds 620. The ingredient list never names the 20 we miss, so the app asks for the "Contains" line too. We also read the 68 flags the lists don't have: most are foods the lists missed, like pine nuts, and the rest are the rules being careful. The first run exposed a real gap ("cashewnuts" as one word), now fixed. `npm test` repeats the numbers. A review also found that a label could land on the product that replaced it when two people edit at once, so the label sheet now starts over after every swap (`tests/labels.test.ts`, `convex/lib/foods.ts`, `src/pages/TablePage.tsx`).
+
+### 2026-12-23 - SHA3
+Now the swap fetches its own label. Saying "I swapped the breadcrumbs for Progresso Italian Style" expires the answers and schedules a Firecrawl search in one transaction. On the live site the answers expired in about half a second and the real label was on the table in about 8. It names sesame, whey and butter, which our sample guest can't eat. Our own rules copy the list from the page, refuse one that was cut short, and keep it for a month. The dish stays on hold until the cook confirms it matches the pack. Also fixed two gaps a review found: "Contains: tree nuts" now reaches a guest who wrote "cashews", and a table planned weeks ahead no longer clears before the dinner. Convex features: scheduled functions, internal actions, crons (`convex/firecrawl.ts`, `convex/lib/answers.ts`, `convex/lib/webLabel.ts`, `convex/lib/reading.ts`, `convex/dinners.ts`).

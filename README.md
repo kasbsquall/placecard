@@ -10,9 +10,9 @@ When an ingredient changes, every answer for that dish expires on every guest's 
 
 ## Why a swap matters
 
-We compared real US labels from Open Food Facts. Between two different packs of breadcrumbs, the second one names a major allergen the first didn't in 3,013 of 6,806 ordered pairs (44%, 83 labels). For Worcestershire sauce it's 1,794 of 3,782 (47%, 62 labels).
+We compared real US labels from Open Food Facts. Between two different packs of breadcrumbs, the second one names a major allergen the first didn't in 3,013 of 6,806 ordered pairs (44%, 83 labels). For Worcestershire sauce it's 1,746 of 3,782 (46%, 62 labels).
 
-On 696 labels of nine kinds of product, our rules find 746 of the 766 allergens listed for them in the ingredient list alone. We read the other 20: their ingredient list never names the food. That's why the app asks for the pack's "Contains" line too, and why a barcode lookup brings the listed allergens along. With those added, all 766 are found. The first run also caught a real gap, a pesto that spells "cashewnuts" and "pinenuts" as one word, and we fixed it.
+On 696 labels of nine kinds of product, our rules find 746 of the 766 allergens listed for them in the ingredient list alone. Searching for the plain names finds 620. We read the 20 it misses: their ingredient list never names the food, which is why the app asks for the pack's "Contains" line too. We also read the 68 flags the lists don't have. Most are foods the lists missed, like pine nuts. The rest are the rules being careful, like taking Worcestershire sauce for fish.
 
 These are pairs of labels, not shopping trips. Open Food Facts works out part of its allergen lists from the same text, so this isn't an independent lab test. The numbers are checked by `npm test` (`tests/labels.test.ts`).
 
@@ -21,7 +21,8 @@ These are pairs of labels, not shopping trips. Open Food Facts works out part of
 - Every dish has a `version`, and every answer stores the version it was written for. A swap raises the dish's version, so the old answers stop counting in the same transaction.
 - `convex/lib/reading.ts` decides, with no AI. It looks for the words of the nine major US allergens, plus anything else a guest types, and returns the quote and its position on the label.
 - The cook can say it instead of typing. `convex/assemblyai.ts` sends the clip to AssemblyAI with the table's ingredients as expected words, then the text goes through the same rules. Placecard doesn't store the recording.
-- The cook can paste a recipe link. `convex/firecrawl.ts` opens the page with Firecrawl and copies its ingredient list for the cook to check. Every ingredient still needs its own label.
+- A swap that names its product ("for Progresso Italian Style") schedules a Firecrawl search in the same transaction. `convex/lib/webLabel.ts` copies the ingredient list from the page, with no AI, and refuses one that was cut short. It shows up on the table as a suggestion. The dish stays on hold until the cook confirms it matches the pack.
+- The cook can paste a recipe link. `convex/firecrawl.ts` opens the page with Firecrawl and copies its ingredient list for the cook to check. When a page has no recipe data, Firecrawl extracts the list, and every line has to be on the page word for word. Every ingredient still needs its own label.
 - A label can come from its barcode, by camera or by typing the digits. `convex/barcodes.ts` looks it up in Open Food Facts and keeps it a week. The cook compares it with the pack before it counts.
 - Each guest's phone reports which version it is showing, so the cook knows who has seen the latest answer and who still needs telling.
 - The cook's table and each guest's card are separate Convex queries. A guest's card holds only that guest's answers.
@@ -30,9 +31,9 @@ These are pairs of labels, not shopping trips. Open Food Facts works out part of
 
 ## What it doesn't do
 
-It checks the words you give it. It knows nothing about shared pans or "may contain" risks. "Not found in what we read" is the best answer it gives, and it never calls a dish safe.
+It checks the words you give it. It knows nothing about shared pans or knives. "No sesame or milk in the words we read" is the best answer it gives, and it never calls a dish safe.
 
-The dinner, guests and labels in the sample are made up.
+The dinner and guests in the sample are made up, and so are the labels it starts with.
 
 ## Run it
 

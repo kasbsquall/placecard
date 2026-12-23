@@ -23,7 +23,7 @@ export const SAMPLE_DISHES: { name: string; art: string; ingredients: { name: st
     name: "Caesar salad",
     art: "salad",
     ingredients: [
-      { name: "Caesar dressing", text: "canola oil, water, vinegar, anchovy paste, garlic, black pepper" },
+      { name: "egg-free Caesar dressing", text: "canola oil, water, vinegar, anchovy paste, garlic, black pepper" },
       { name: "parmesan", text: "parmesan cheese (milk, salt, enzymes)" },
       { name: "croutons", text: "wheat flour, canola oil, salt" },
       ...fresh("romaine lettuce", "lemon"),

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { play } from "../lib/sound";
-import { CLEAR, explain, list } from "../lib/talk";
+import { clearFor, explain, list } from "../lib/talk";
 import type { Dish, Guest } from "../lib/types";
 
 export function DishDetail({ hostKey, dish, guests, onRead, onSwapped }: {
@@ -71,8 +71,8 @@ export function DishDetail({ hostKey, dish, guests, onRead, onSwapped }: {
                         {a.unread.length > 0 && <span>Nobody has read the {list(a.unread)}</span>}
                       </>
                     )
-                    : a.status === "unread" ? `Nobody has read the ${list(a.unread)}` : CLEAR}
-                  {a && dish.lastSwap && <span className="hint">{a.seen ? "Seen on their card" : "Not seen on their card yet"}</span>}
+                    : a.status === "unread" ? `Nobody has read the ${list(a.unread)}` : clearFor(g.avoids)}
+                  {a && dish.lastSwap && <span className="hint">{a.seen ? "Got the update" : "Hasn't opened the update yet"}</span>}
                 </dd>
               </div>
             );

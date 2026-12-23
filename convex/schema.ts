@@ -15,6 +15,13 @@ export const hit = v.object({
 /** There is no "safe". The best an answer can be is "not_found": not found in what we read. */
 export const status = v.union(v.literal("found"), v.literal("not_found"), v.literal("unread"));
 
+/** A swap that names its new product sends Firecrawl to look for that product's label. */
+export const lookup = v.union(
+  v.object({ state: v.literal("looking") }),
+  v.object({ state: v.literal("none") }),
+  v.object({ state: v.literal("found"), title: v.string(), url: v.string(), text: v.string() }),
+);
+
 export default defineSchema({
   dinners: defineTable({
     title: v.string(),
@@ -60,6 +67,8 @@ export default defineSchema({
     // The last product that was read, to compare with the new one or to go back to.
     previousName: v.optional(v.string()),
     previousText: v.optional(v.string()),
+    // Only a suggestion: it counts for nothing until the cook checks it against the pack.
+    lookup: v.optional(lookup),
   })
     .index("by_dishId", ["dishId"])
     .index("by_dinnerId", ["dinnerId"]),
@@ -71,7 +80,20 @@ export default defineSchema({
     text: v.string(),
     updatedAt: v.number(),
     fetchedAt: v.number(),
-  }).index("by_code", ["code"]),
+  })
+    .index("by_code", ["code"])
+    .index("by_fetchedAt", ["fetchedAt"]),
+
+  // Labels Firecrawl found by product name, kept a month. The next cook who names it gets it at once.
+  webLabels: defineTable({
+    search: v.string(),
+    title: v.string(),
+    url: v.string(),
+    text: v.string(),
+    fetchedAt: v.number(),
+  })
+    .index("by_search", ["search"])
+    .index("by_fetchedAt", ["fetchedAt"]),
 
   answers: defineTable({
     dinnerId: v.id("dinners"),

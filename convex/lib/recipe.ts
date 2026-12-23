@@ -26,16 +26,32 @@ export function recipeIn(html: string): Recipe | null {
   return null;
 }
 
+/** Shortens each line to a name. Two lines with one name ("oil (olive)", "oil (sesame)") keep both notes. */
+export function recipeFrom(title: string, raw: string[]): Recipe | null {
+  const lines = raw.map(plainText).filter(Boolean);
+  // A line too long to keep whole could hide a food, so that page is typed by hand.
+  if (lines.length === 0 || lines.some((line) => line.length > LINE)) return null;
+  const byName = new Map<string, string[]>();
+  for (const line of lines) byName.set(ingredientName(line), [...(byName.get(ingredientName(line)) ?? []), line]);
+  return {
+    name: plainText(title).slice(0, LIMITS.name),
+    ingredients: [...byName].map(([name, all]) => ({ name, line: [...new Set(all)].join("; ") })),
+  };
+}
+
+const bare = (text: string) => text.toLowerCase().replace(/\]\([^)\n]{0,2000}\)/g, " ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/** True when every line is on the page as written. One that isn't may be made up, so none are used. */
+export function linesOnPage(lines: string[], markdown: string): boolean {
+  const page = bare(markdown.slice(0, PAGE));
+  return lines.length > 0 && lines.every((line) => bare(line).length > 1 && page.includes(bare(line)));
+}
+
 function findRecipe(node: Json, depth: number): Recipe | null {
   if (!node || typeof node !== "object" || depth > 6) return null;
   if (!Array.isArray(node) && Array.isArray(node.recipeIngredient)) {
-    const lines = node.recipeIngredient.filter((i): i is string => typeof i === "string").map((i) => plainText(i)).filter(Boolean);
-    const ingredients = [...new Map(lines.map((line) => [ingredientName(line), line])).entries()].map(([name, line]) => ({ name, line }));
-    // A line too long to keep whole could hide a food, so that page is typed by hand.
-    if (lines.some((line) => line.length > LINE)) return null;
-    if (ingredients.length > 0) {
-      return { name: plainText(typeof node.name === "string" ? node.name.slice(0, LINE) : "").slice(0, LIMITS.name), ingredients };
-    }
+    const recipe = recipeFrom(typeof node.name === "string" ? node.name : "", node.recipeIngredient.filter((i): i is string => typeof i === "string"));
+    if (recipe) return recipe;
   }
   for (const child of Object.values(node)) {
     const found = findRecipe(child, depth + 1);
@@ -59,11 +75,14 @@ const UNIT =
   "(?:cups?|tbsps?|tbs|tablespoons?|tsps?|teaspoons?|g|kg|grams?|mg|ml|l|litres?|liters?|oz|ounces?|fl oz|lbs?|pounds?|pints?|quarts?|sticks?|cloves?|cans?|tins?|jars?|packs?|packets?|packages?|bunch(?:es)?|handfuls?|pinch(?:es)?|dash(?:es)?|sprigs?|slices?|rashers?|balls?|heads?|stalks?|large|medium|small)";
 const AMOUNT = new RegExp(`^(?:about |approx\\.? )?(?:${NUMBER}\\s*(?:-|–|to|x|×)?\\s*)*(?:${UNIT}\\b\\.?\\s*)*(?:of\\s+)?`, "i");
 
+/** "boneless, skinless chicken" starts with words that aren't the food, so the comma isn't the end. */
+const ADJECTIVES = /^(?:(?:un)?salted|boneless|skinless|skin on|bone in|fresh|dried|raw|roasted|toasted|ripe|frozen|cold|warm|organic|plain)(?=,)(?:,\s*(?:and\s+)?)/i;
+
 /** "2 x 400g cans chopped tomatoes" becomes "chopped tomatoes". What's cut is only the amount and the notes. */
 export function ingredientName(line: string): string {
   const text = plainText(line).replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
   let name = text;
   for (let i = 0; i < 4; i += 1) name = name.replace(AMOUNT, "").trim();
-  name = name.replace(/^\/\s*\S+\s+/, "").split(/,| - | plus extra\b| to serve\b| for the \b| (?:roughly |finely )?torn\b| (?:finely |roughly )?(?:chopped|sliced|diced|grated|crushed)$/)[0].trim();
+  name = name.replace(/^\/\s*\S+\s+/, "").replace(ADJECTIVES, "").split(/,| - | plus extra\b| to serve\b| for the \b| (?:roughly |finely )?torn\b| (?:finely |roughly )?(?:chopped|sliced|diced|grated|crushed)$/)[0].trim();
   return (name || text).slice(0, LIMITS.name).trim();
 }

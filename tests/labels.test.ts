@@ -19,7 +19,20 @@ test("finds 746 of 766 listed allergens in the ingredient lists alone", () => {
   expect([listed.filter((l) => finds(l.text, l.food)).length, listed.length, labels.length]).toEqual([746, 766, 696]);
 });
 
-test("finds all 766 once the listed allergens come along, as a barcode lookup brings them", () => {
+test("a plain search for the nine names finds fewer", () => {
+  const plain: Record<string, RegExp> = { milk: /milk/i, eggs: /eggs?\b/i, fish: /fish/i, shellfish: /shellfish/i, "tree nuts": /tree nuts?/i, peanuts: /peanuts?/i, soy: /soy/i, sesame: /sesame/i };
+  expect(listed.filter((l) => plain[l.food].test(l.text)).length).toBe(620);
+});
+
+// We read all 68. Most are foods the lists missed, like pine nuts and soybean oil.
+// The rest are the rules being careful, like taking Worcestershire sauce for fish.
+test("flags 68 foods the lists don't have", () => {
+  const foods = [...new Set(Object.values(TAGS))];
+  const extra = labels.flatMap((l) => foods.filter((food) => finds(l.text, food) && !listed.some((x) => x.code === l.code && x.food === food)).map((food) => `${food} | ${findIn(l.text, food).map((s) => s.quote).join(" ; ")}`));
+  expect(extra.length).toBe(68);
+});
+
+test("a barcode label never drops a listed allergen", () => {
   const whole = (l: (typeof labels)[number]) => labelFrom({ product: { product_name: l.name, ingredients_text_en: l.text, allergens_tags: l.allergens } });
   const kept = listed.filter((l) => whole(l));
   expect(kept.filter((l) => finds(whole(l)!.text, l.food)).length).toBe(kept.length);
@@ -28,11 +41,11 @@ test("finds all 766 once the listed allergens come along, as a barcode lookup br
 
 test.each([
   ["breadcrumbs", 83, 3013, 6806],
-  ["worcestershire-sauces", 62, 1794, 3782],
-  ["crackers", 94, 5032, 8742],
-  ["chocolate-chips", 22, 149, 462],
-  ["margarines", 78, 2406, 6006],
-  ["barbecue-sauces", 92, 3345, 8372],
+  ["worcestershire-sauces", 62, 1746, 3782],
+  ["crackers", 94, 5044, 8742],
+  ["chocolate-chips", 22, 138, 462],
+  ["margarines", 78, 2377, 6006],
+  ["barbecue-sauces", 92, 3335, 8372],
   ["broths", 96, 995, 9120],
   ["pestos", 74, 2514, 5402],
   ["salad-dressings", 95, 5377, 8930],

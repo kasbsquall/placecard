@@ -23,6 +23,7 @@ import type * as lib_recipe from "../lib/recipe.js";
 import type * as lib_sample from "../lib/sample.js";
 import type * as lib_swapSentence from "../lib/swapSentence.js";
 import type * as lib_table from "../lib/table.js";
+import type * as lib_webLabel from "../lib/webLabel.js";
 import type * as limits from "../limits.js";
 
 import type {
@@ -47,6 +48,7 @@ declare const fullApi: ApiFromModules<{
   "lib/sample": typeof lib_sample;
   "lib/swapSentence": typeof lib_swapSentence;
   "lib/table": typeof lib_table;
+  "lib/webLabel": typeof lib_webLabel;
   limits: typeof limits;
 }>;
 

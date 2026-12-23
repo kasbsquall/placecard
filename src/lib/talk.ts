@@ -9,7 +9,11 @@ export function explain(error: unknown): string {
   return "That didn't reach the table. Check your connection and try again.";
 }
 
-export const CLEAR = "Not found in what we read";
+export const CLEAR = "No match on the labels read";
+/** Names the foods, because "not found" on its own could be taken for a yes. */
+export const clearFor = (avoids: string[]) =>
+  avoids.length === 0 ? CLEAR : `No ${new Intl.ListFormat("en", { type: "disjunction" }).format(avoids)} in the words we read`;
+export const siteOf = (url: string) => URL.parse(url)?.hostname.replace(/^www\./, "") ?? "the web";
 export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const list = (words: string[]) => new Intl.ListFormat("en", { type: "conjunction" }).format(words);
 export const dayOf = (at: number) => new Intl.DateTimeFormat("en", { month: "long", year: "numeric" }).format(at);
