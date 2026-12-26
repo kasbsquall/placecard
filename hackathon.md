@@ -4,7 +4,7 @@
 - **Event:** Build Break
 - **What it does:** A live dinner table for guests with food allergies: an answer is only good for the pack it was read from, so when the cook swaps an ingredient, every answer about that dish expires on every open card until someone reads the new label.
 - **Live app:** https://basic-pigeon-234.convex.site
-- **Repo:** none
+- **Repo:** https://github.com/kasbsquall/placecard
 - **Frontend:** Convex static hosting
 - **Convex deployment:** https://basic-pigeon-234.convex.cloud
 - **Components:** @convex-dev/rate-limiter, @convex-dev/static-hosting
@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI speech to text)
 - **Started:** 2026-12-22T23:22:18Z
-- **Last updated:** 2026-12-23T22:52:28Z
+- **Last updated:** 2026-12-26T21:58:43Z
 
 ## Partner evidence
 
@@ -23,26 +23,26 @@
 
 ## Log
 
-### 2026-12-22 - ba21854
+### 2026-12-22 - a9debd5
 Built the rule first. A dish has a version, an answer belongs to one version, and a swap raises it. No screen has to remember to clear anything. Fixed code reads the labels and answers with the exact words it found, or "Not found in what we read". It never says a dish is safe. Convex features: schema, indexes, queries, mutations, rate limiter, cron (`convex/schema.ts`, `convex/dishes.ts`, `convex/lib/reading.ts`).
 
-### 2026-12-22 - c48b5a6
+### 2026-12-22 - 67c1ccc
 Added the table, the paper label and the guest cards. The cook's table and each guest's card are separate live queries, so a guest never receives anyone else's list. Then tried to get a wrong "not found" out of it: added more names for each food, refused labels that arrive after a second swap, and added undo (`src/pages/TablePage.tsx`, `convex/guests.ts`, `tests/table.test.ts`).
 
-### 2026-12-23 - 2b0503d
+### 2026-12-23 - 9117bc7
 Added voice. The browser records one sentence, a Convex action sends it to AssemblyAI, and the text goes through the same rules as typing. Five synthetic test sentences and one silent clip all did what they should. Convex features: action, internal functions (`convex/assemblyai.ts`).
 
-### 2026-12-23 - fcb2223
+### 2026-12-23 - 264775b
 Published on Convex static hosting. Added recipe links through Firecrawl and labels by barcode from Open Food Facts, both from Convex actions with a limit per table and one for the whole app. A barcode label is kept for a week, and the cook compares it with the pack before it counts. Each guest's phone now reports the version it is showing, so the cook sees who has the latest answer and who still needs telling (`convex/firecrawl.ts`, `convex/barcodes.ts`, `convex/limits.ts`, `src/lib/seen.ts`).
 
-### 2026-12-23 - 3bf9b40
+### 2026-12-23 - c51be0f
 Measured it on 696 real US labels. Between two different packs of breadcrumbs, the second names a major allergen the first didn't in 3,013 of 6,806 pairs (44%), which is the reason answers expire. Our rules find 746 of the 766 allergens listed for those products from the ingredient list alone. Searching for the plain names finds 620. The ingredient list never names the 20 we miss, so the app asks for the "Contains" line too. We also read the 68 flags the lists don't have: most are foods the lists missed, like pine nuts, and the rest are the rules being careful. The first run exposed a real gap ("cashewnuts" as one word), now fixed. `npm test` repeats the numbers. A review also found that a label could land on the product that replaced it when two people edit at once, so the label sheet now starts over after every swap (`tests/labels.test.ts`, `convex/lib/foods.ts`, `src/pages/TablePage.tsx`).
 
-### 2026-12-23 - 3da7763
+### 2026-12-23 - 82f30a5
 Now the swap fetches its own label. Saying "I swapped the breadcrumbs for Progresso Italian Style" expires the answers and schedules a Firecrawl search in one transaction. On the live site the answers expired in about half a second and the real label was on the table in about 8. It names sesame, whey and butter, which our sample guest can't eat. Our own rules copy the list from the page, refuse one that was cut short, and keep it for a month. The dish stays on hold until the cook confirms it matches the pack. Also fixed two gaps a review found: "Contains: tree nuts" now reaches a guest who wrote "cashews", and a table planned weeks ahead no longer clears before the dinner. Convex features: scheduled functions, internal actions, crons (`convex/firecrawl.ts`, `convex/lib/answers.ts`, `convex/lib/webLabel.ts`, `convex/lib/reading.ts`, `convex/dinners.ts`).
 
-### 2026-12-23 - 0755b03
+### 2026-12-23 - 09393d7
 Ran the label search on 12 branded products, using the same rules as the app. It brought a label for 10, and reading them showed what to fix. One maker's page had lost its spaces ("DISTILLEDWHITEVINEGAR"), so a food could hide inside a run of letters: those lists are now refused. Lists that run over several lines are put back together, lists folded behind "Read more" are refused, and a gluten free page no longer answers for the regular product. "Not gluten free" and "egg free range" now count as wheat and egg. If a search never comes back, the table stops waiting after 75 seconds and asks for the pack. Only a label a cook has confirmed is kept for other tables. Convex features: scheduled functions, internal mutations (`eval/search.ts`, `eval/search-first.json`, `convex/lib/webLabel.ts`, `convex/firecrawl.ts`, `convex/dishes.ts`, `convex/lib/foods.ts`).
 
-### 2026-12-23 - 62992bb
+### 2026-12-23 - ac9c1f0
 Tested voice against synthetic kitchen noise, up to as loud as the speaker. In 16 clips the swapped ingredient was always understood, but the new brand came out right in only 5 of the 8 that named one ("pico manzano" for Kikkoman panko). Now the products whose labels cooks have confirmed go to AssemblyAI as expected words, and the same clips give 8 of 8. So a label Firecrawl finds for one table helps the next cook be heard. Both products in the test were already confirmed ones, and the voices were synthetic (`convex/assemblyai.ts`).
