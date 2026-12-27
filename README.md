@@ -16,7 +16,7 @@ On 696 labels of nine kinds of product, our rules find 746 of the 766 allergens 
 
 These are pairs of labels, not shopping trips. Open Food Facts works out part of its allergen lists from the same text, so this isn't an independent lab test. The numbers are checked by `npm test` (`tests/labels.test.ts`).
 
-A separate AI reviewer also wrote 390 cases to break the rules, such as "severe peanut allergy" typed by a guest or a warning split over two lines. The rules were fixed against them, and `tests/cases.test.ts` keeps them that way.
+A separate AI reviewer also wrote 775 cases in three rounds to break the rules, such as "severe peanut allergy" typed by a guest or a warning split over two lines. Each round was new to the rules when it ran. The last one had 107 lines worded like US labels, and all 107 were flagged, along with 36 of 40 guest phrases. The rules were then fixed, and `tests/cases.test.ts` keeps every case. One is still missed, the misspelling "penuts", and 17 of 137 lookalikes are flagged to be careful.
 
 ## How it works
 

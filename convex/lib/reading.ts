@@ -45,11 +45,15 @@ function widen(text: string, from: number, to: number): { start: number; end: nu
 
 /** A label can stop at the family: "Contains: tree nuts" has to reach a guest who wrote "cashews". */
 const familyOf = (word: string) =>
-  MAJOR.filter((major) => new RegExp(`^(?:${WORDS[major].join("|")})(?:es|s)?$`, "i").test(word));
+  MAJOR.filter((major) => new RegExp(`^(?:${WORDS[major].join("|")})(?:es|s)?$`, "iu").test(word));
 
 /** The text with every phrase that only looks like this food blanked out. Positions don't move. */
 const without = (text: string, major: Major) =>
   (LOOKALIKES[major] ?? []).reduce((t, phrase) => t.replace(new RegExp(`\\b${phrase}\\b`, "gi"), (m) => "\u0000".repeat(m.length)), text);
+
+/** The foods a longer phrase names: "roasted almonds" has to find almonds. */
+const foodsInside = (phrase: string) =>
+  MAJOR.flatMap((major) => [...without(phrase, major).matchAll(wholeWords(WORDS[major]))].map((m) => ({ major, food: m[0] })));
 
 /** "Soy sauce" and "goat milk" name a major allergen inside a longer phrase, so the whole family is checked. */
 const namedInside = (phrase: string) => MAJOR.filter((major) => wholeWords(FAMILY[major]).test(without(phrase, major)));
@@ -60,13 +64,15 @@ export function findIn(text: string, avoid: string): Span[] {
   if (!word) return [];
   const folded = fold(text);
   const known = isMajor(word) ? [word] : (ALIASES[word] ?? []);
-  const families = known.length > 0 ? [] : familyOf(word);
-  const majors = known.length > 0 || families.length > 0 ? known : namedInside(word);
-  const found = [...majors, ...families].flatMap((major) => {
-    return [...without(folded, major).matchAll(wholeWords(families.length > 0 ? FAMILY[major] : WORDS[major]))];
+  const exact = known.length > 0 ? [] : familyOf(word);
+  const inside = known.length > 0 || exact.length > 0 ? [] : foodsInside(word);
+  const majors = known.length > 0 || exact.length > 0 ? known : namedInside(word);
+  const families = [...new Set([...exact, ...inside.map((i) => i.major)])].filter((major) => !majors.includes(major));
+  const found: RegExpExecArray[] = [...majors, ...families].flatMap((major) => {
+    return [...without(folded, major).matchAll(wholeWords(families.includes(major) ? FAMILY[major] : WORDS[major]))];
   });
   if (!isMajor(word)) {
-    const forms = singulars(word);
+    const forms = [...new Set([word, ...inside.map((i) => i.food)].flatMap(singulars))];
     found.push(...folded.matchAll(wholeWords([...forms.map(escape), ...forms.flatMap((f) => ALSO[f] ?? [])])));
   }
   const spans: Span[] = [];

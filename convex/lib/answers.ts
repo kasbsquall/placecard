@@ -43,6 +43,7 @@ async function swapOne(ctx: MutationCtx, dinner: Doc<"dinners">, id: Id<"ingredi
     text: undefined,
     lookup: undefined,
     swaps,
+    swappedAt: Date.now(),
     previousName: wasRead ? ingredient.name : (ingredient.previousName ?? ingredient.name),
     previousText: ingredient.text ?? ingredient.previousText,
   });

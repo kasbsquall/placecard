@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI speech to text)
 - **Started:** 2026-12-22T23:22:18Z
-- **Last updated:** 2026-12-27T02:41:02Z
+- **Last updated:** 2026-12-27T02:50:54Z
 
 ## Partner evidence
 

@@ -64,6 +64,7 @@ export default defineSchema({
     text: v.optional(v.string()),
     // Goes up on every swap, so a label typed for one product can't land on the next.
     swaps: v.optional(v.number()),
+    swappedAt: v.optional(v.number()),
     // The last product that was read, to compare with the new one or to go back to.
     previousName: v.optional(v.string()),
     previousText: v.optional(v.string()),

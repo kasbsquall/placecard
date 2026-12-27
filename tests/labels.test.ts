@@ -42,7 +42,7 @@ test("a barcode label never drops a listed allergen", () => {
 test.each([
   ["breadcrumbs", 83, 3013, 6806],
   ["worcestershire-sauces", 62, 1746, 3782],
-  ["crackers", 94, 5061, 8742],
+  ["crackers", 94, 5001, 8742],
   ["chocolate-chips", 22, 138, 462],
   ["margarines", 78, 2377, 6006],
   ["barbecue-sauces", 92, 2477, 8372],

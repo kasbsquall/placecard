@@ -16,7 +16,7 @@ const words = (markdown: string) =>
 
 const HEADING = /^ingredients?\b(?:(?:\s*[&,]|\s+and)\s+[a-z]+(?:\s+[a-z]+)?)?\s*(?::\s*(.*))?$/i;
 const MADE = "(?:manufactured|made|processed|produced|packaged|packed|prepared)";
-const WARNING = new RegExp(`^(?:contains\\b(?!:?\\s*(?:\\d|less|one or more))|may (?:also )?(?:contain|be ${MADE})|allerg|warning|traces|(?:this product (?:is |was )?)?${MADE} (?:in|on)\\b|this product (?:also )?(?:contains|may))`, "i");
+const WARNING = new RegExp(`^(?:contains\\b(?!:?\\s*(?:\\d|less|one or more))|may (?:also )?(?:contain|be ${MADE})|allerg|warning|traces|cross.?contaminat|shared (?:equipment|facility)|not suitable for|${MADE} (?:in|on)\\b|(?:this|these|our) (?:products?|items?|foods?|snacks?)\\b.{0,20}\\b(?:contains?|may|${MADE})\\b)`, "i");
 /** "Contains 2% or less of: ..." starts like a warning, but it's the end of the list. */
 const SMALL_PRINT = /^contains:?\s*(?:\d+\s*%|less|one or more)/i;
 /** A title such as "Allergen information:", with the foods on the next line. */

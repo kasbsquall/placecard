@@ -73,8 +73,13 @@ describe("never missing a food that's there", () => {
 });
 
 describe("what a guest writes around a food", () => {
-  test.each([["gluten free", "enriched wheat flour"], ["dairy-free", "whole milk"], ["I'm allergic to peanuts", "peanuts"], ["severe peanut allergy", "peanuts"], ["peanuts (severe)", "peanuts"], ["raw eggs", "eggs"], ["peanuts or tree nuts", "almonds"], ["wheat products", "linguine"]])(
+  test.each([["gluten free", "enriched wheat flour"], ["dairy-free", "whole milk"], ["I'm allergic to peanuts", "peanuts"], ["severe peanut allergy", "peanuts"], ["peanuts (severe)", "peanuts"], ["raw eggs", "eggs"], ["peanuts or tree nuts", "almonds"], ["deathly allergic to shrimp", "shrimp"], ["my son can't have almonds", "almonds"], ["my son can't have kiwi", "kiwi puree"], ["anything with walnuts", "walnuts"], ["anything with corn", "cornstarch"], ["roasted cashews", "cashews"], ["EpiPen for cashews", "cashews"], ["no wheat for me", "wheat flour"], ["avoiding soy for medical reasons", "tofu"], ["no kiwi for my son", "kiwi"], ["nuts can't have any", "walnuts"], ["not a fan of mushrooms", "mushrooms"], ["mustard seeds", "mustard flour"], ["wheat products", "linguine"]])(
     "%s is flagged by %s", (typed, text) => expect(answerFor(cleanAvoids([typed]), [{ id: 1, name: "item", text }]).status).toBe("found"));
+  test("filler is dropped, and a list with nothing but filler is refused", () => {
+    expect(cleanAvoids(["no peanuts for my son"])).toEqual(["peanuts"]);
+    expect(() => cleanAvoids(["my allergy"])).toThrow("Write just the food");
+    expect(cleanAvoids([""])).toEqual([]);
+  });
   test("a phrase only widens to the family it names", () => {
     expect(quotes("almonds", "pine nuts")).toEqual([]);
     expect(quotes("whole milk", "coconut milk")).toEqual([]);
@@ -135,6 +140,7 @@ describe("recipe lines", () => {
 
 test("barcodes are checked like a till does", () => {
   for (const code of ["041196910759", "0041196910759", "96385074", "4006381333931"]) expect(realBarcode(code)).toBe(code);
+  expect(realBarcode("04252614")).toBe("042100005264");
   for (const code of ["041196910758", "123", "abc", "0411969107590000"]) expect(realBarcode(code)).toBeNull();
 });
 

@@ -80,7 +80,7 @@ export const undoSwap = mutation({
     const next = dish.waitingOn.filter((w) => w !== ingredient._id).at(-1);
     const waiting = next && (await ctx.db.get("ingredients", next));
     if (waiting && dish.lastSwap) {
-      await ctx.db.patch("dishes", dish._id, { lastSwap: { ...dish.lastSwap, from: waiting.previousName ?? waiting.name, to: waiting.name } });
+      await ctx.db.patch("dishes", dish._id, { lastSwap: { at: waiting.swappedAt ?? dish.lastSwap.at, from: waiting.previousName ?? waiting.name, to: waiting.name } });
     }
     await settle(ctx, dish, ingredient._id);
     return null;

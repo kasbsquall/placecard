@@ -26,6 +26,15 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
   const [found, setFound] = useState<{ name: string; updatedAt: number } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // On a phone a long label runs past the screen, so confirming it waits at the end of the list.
+  const confirm = useRef<HTMLButtonElement>(null);
+  const [atEnd, setAtEnd] = useState(false);
+  useEffect(() => {
+    if (!confirm.current) return;
+    const watch = new IntersectionObserver(([entry]) => setAtEnd(entry.isIntersecting));
+    watch.observe(confirm.current);
+    return () => watch.disconnect();
+  }, []);
   // The form is gone once the label is read, so focus moves to what came of it.
   const result = useRef<HTMLDivElement>(null);
   const isRead = ingredient.text !== null;
@@ -99,7 +108,7 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
         {ingredient.previousText && <p className="before"><b>Before the swap</b>{ingredient.previousText}</p>}
         <p>Copy everything, including any “Contains” line. We only check the words you give us.</p>
         {ingredient.lookup?.state === "looking" && typed === null && <p role="status">Looking for this product's label online…</p>}
-        {ingredient.lookup?.state === "none" && typed === null && <p role="status">We couldn't find this product's label online. Copy it from the pack.</p>}
+        {ingredient.lookup?.state === "none" && typed === null && <p role="status">No label to suggest for this product. Copy it from the pack.</p>}
         {web && (
           <p role="status">Firecrawl found this on <a href={web.url} target="_blank" rel="noreferrer">{siteOf(web.url)}</a>, under “{web.title}”. Makers change recipes. Check the whole list and the “Contains” line against your pack. <button type="button" className="text-button" onClick={() => setText("")}>This isn't my pack</button></p>
         )}
@@ -109,8 +118,11 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
         {canSample && !web && (
           <button type="button" className="text-button" onClick={() => { setText(SAMPLE_LABEL); setFound(null); }}>Fill in the made-up sample label</button>
         )}
-        {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" form="label" className="button" disabled={busy || looking || !text.trim()}>{busy ? "Reading…" : found || web ? "It matches my pack. Use it" : "Read this label"}</button>
+        {error && <p className="error" role="alert" ref={(line) => line?.scrollIntoView({ block: "nearest" })}>{error}</p>}
+        {(found || web) && !atEnd && (
+          <button type="button" className="button to-end" onClick={() => confirm.current?.scrollIntoView({ block: "center" })}>Check the whole list</button>
+        )}
+        <button type="submit" form="label" ref={confirm} className={found || web ? "button confirm-label" : "button"} disabled={busy || looking || !text.trim()}>{busy ? "Reading…" : found || web ? "It matches my pack. Use it" : "Read this label"}</button>
         <Barcode hostKey={hostKey} onLook={(now) => { setLooking(now); if (now && (found || web)) { setFound(null); setText(""); } }} onFound={(label) => { setFound(label); setText(label.text); setError(""); }} />
       </div>
     </div>

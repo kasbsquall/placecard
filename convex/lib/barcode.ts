@@ -1,8 +1,22 @@
 import { LIMITS } from "./table";
 
-/** Checks the last digit the way a till does (EAN-8, UPC-A, EAN-13, GTIN-14), so a misread number is refused. */
+/** Small packs carry a short code (UPC-E). This is the full one it stands for. */
+function fullCode(code: string): string {
+  const [, system, a, b, c, d, e, last, check] = /^([01])(\d)(\d)(\d)(\d)(\d)(\d)(\d)$/.exec(code) ?? [];
+  if (!system) return code;
+  if (last <= "2") return `${system}${a}${b}${last}0000${c}${d}${e}${check}`;
+  if (last === "3") return `${system}${a}${b}${c}00000${d}${e}${check}`;
+  if (last === "4") return `${system}${a}${b}${c}${d}00000${e}${check}`;
+  return `${system}${a}${b}${c}${d}${e}0000${last}${check}`;
+}
+
+/** Checks the last digit the way a till does (EAN-8, UPC-E, UPC-A, EAN-13, GTIN-14), so a misread number is refused. */
 export function realBarcode(value: string): string | null {
   const code = value.replace(/[\s-]/g, "");
+  return checked(code) ?? checked(fullCode(code));
+}
+
+function checked(code: string): string | null {
   if (!/^(?:\d{8}|\d{12,14})$/.test(code)) return null;
   const digits = [...code].map(Number).reverse();
   const sum = digits.slice(1).reduce((total, digit, i) => total + digit * (i % 2 === 0 ? 3 : 1), 0);

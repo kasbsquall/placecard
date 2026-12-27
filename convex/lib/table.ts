@@ -41,19 +41,27 @@ export async function newGuestKey(ctx: QueryCtx, guestKey: string): Promise<stri
   return guestKey;
 }
 
+/**
+ * Where one thing a guest wrote ends and the next begins. "My son can't have almonds" and "no wheat
+ * for me" keep both sides, because the food can be on either one. A stray word costs nothing.
+ */
+const BETWEEN = /[,;/&+()\n]|\b(?:and|or|for|from|with|without|but|because|allergic to|allerg(?:y|ies) to|reacts? to|reaction to|avoid(?:s|ing)?|fan of|hates?|dislikes?|(?:can'?t|cannot|don'?t|doesn'?t|won'?t|shouldn'?t|must not|never) (?:have|eats?|do|touch|tolerate|like))\b/;
+/** Whole pieces that never name a food. */
+const FILLER = /^(?:me|us|him|her|them|everyone|anyone|it|any|anything|everything|not|foods?|deathly|deadly|epi ?pen|(?:medical|health) reasons|son|daughter|kids?|child|children|baby|husband|wife|partner|mom|mum|dad|friend|sister|brother)$/;
 const BEFORE = /^(?:no|any|all|kinds? of|a|an|the|my|i|i'?m|i am|am|have|has|with|very|severe(?:ly)?|mild(?:ly)?|strict(?:ly)?|allergic|allerg(?:y|ies)|anaphylactic|intolerant|sensitive|to|avoid(?:ing)?|free (?:from|of)|(?:can'?t|cannot|don'?t) (?:eat|have))(?=[\s:-]|$)[\s:-]*/;
 const AFTER = /(?:^|[\s-]+)(?:allerg(?:y|ies|ic)|intoleran(?:t|ce)|sensitiv(?:e|ity)|disease|free|products?|diet|severe|mild|kinds?|please)$/;
 
 /** Takes off whatever a guest wrote around the food: "severe peanut allergy" is peanut, "gluten-free" is gluten. */
 function bare(phrase: string): string {
-  const next = phrase.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").replace(BEFORE, "").replace(AFTER, "");
+  const next = phrase.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").replace(BEFORE, "").replace(AFTER, "").replace(/(\S) seeds?$/, "$1");
   return next === phrase ? phrase : bare(next);
 }
 
 /** "Kiwi and mango." becomes two foods, with nothing around them that would stop a match. */
 export function cleanAvoids(avoids: string[]): string[] {
-  const foods = avoids.flatMap((a) => tidy(a).toLowerCase().replace(/[\u2018\u2019]/g, "'").split(/[,;/&+()\n]|\b(?:and|or)\b/));
-  const list = [...new Set(foods.map(bare).filter(Boolean))];
+  const foods = avoids.flatMap((a) => tidy(a).toLowerCase().replace(/[\u2018\u2019]/g, "'").split(BETWEEN));
+  const list = [...new Set(foods.map(bare).filter((f) => f && !FILLER.test(f)))];
+  if (list.length === 0 && avoids.some((a) => a.trim())) throw fail("Write just the food, like kiwi.");
   if (list.length > LIMITS.avoids) throw fail(`List up to ${LIMITS.avoids} foods.`);
   if (list.some((a) => a.length < 2 || a.length > 40)) throw fail("Name each food in 2 to 40 letters.");
   return list;

@@ -200,6 +200,7 @@ input[type="checkbox"] { width: 1.15rem; height: 1.15rem; }
 .bag-label mark svg { position: absolute; inset: -0.18em -0.25em; width: calc(100% + 0.5em); height: calc(100% + 0.36em); overflow: visible; pointer-events: none; animation: ring 280ms var(--out) both; animation-delay: calc(180ms + var(--i) * 140ms); }
 .bag-label mark path { fill: none; stroke: var(--paprika); stroke-width: 2.5; stroke-linecap: round; }
 .reading-side:focus { outline: none; }
+.to-end { display: none; }
 .reading-side { display: grid; justify-items: start; gap: 1rem; }
 .barcode { display: grid; justify-items: start; gap: 0.5rem; width: 100%; padding-top: 1rem; border-top: 1px solid var(--line); }
 .barcode-row, .recipe-row { display: flex; align-items: center; gap: 0.75rem; width: 100%; }
@@ -243,6 +244,7 @@ form.card .button { justify-self: start; }
 .home-piece { position: absolute; width: clamp(15rem, 27vw, 29rem); filter: drop-shadow(0 18px 16px oklch(0.15 0.03 110 / 0.55)); }
 .home-chicken { top: -5%; left: 1%; rotate: -14deg; width: clamp(14rem, 22vw, 24rem); }
 .home-held { position: absolute; top: 3%; right: 1%; width: clamp(13rem, 22vw, 23rem); padding-bottom: 1.4rem; }
+.home-held .tag { justify-items: center; text-align: center; max-width: none; }
 .home-held img { width: 100%; height: auto; filter: drop-shadow(0 18px 16px oklch(0.15 0.03 110 / 0.55)); }
 .home-tart { bottom: -14%; right: 3%; }
 .home-gravy { bottom: -13%; left: -4%; rotate: 12deg; }
@@ -256,7 +258,6 @@ form.card .button { justify-self: start; }
 @media (max-width: 62rem) {
   .linen { background-attachment: scroll; }
   .home-held { top: -3.5rem; right: 3%; }
-  .home-held .tag { max-width: none; }
   .table-page { grid-template: auto auto auto / minmax(0, 1fr); }
   .setting { gap: 1.5rem; min-height: 0; }
   .to-card { display: inline-flex; }
@@ -279,11 +280,13 @@ form.card .button { justify-self: start; }
   .bag { min-height: 15rem; padding: 1.5rem 1rem; }
   .reading-done .reading-side { order: -1; }
   .reading:not(.reading-done) .reading-side { display: contents; }
-  .reading:not(.reading-done) .reading-side > p { order: -1; }
+  .reading:not(.reading-done) .reading-side > p:not(.error) { order: -1; }
+  .reading-side > .button.confirm-label { position: static; box-shadow: none; }
+  .reading-side > .to-end { display: block; }
   .reading-side > .button { position: sticky; bottom: 0.75rem; box-shadow: 0 0 0 0.5rem var(--paper); z-index: 1; width: 100%; text-align: center; }
   .seat { grid-template-columns: 1fr; justify-items: center; }
   .home { align-content: start; gap: 0; padding-top: 0.5rem; }
-  .home-held { position: relative; inset: auto; width: 11rem; margin-bottom: 1rem; }
+  .home-held { position: relative; inset: auto; display: grid; justify-items: center; width: 11rem; margin-bottom: 1rem; }
   .home-gravy { display: none; }
   .home-chicken { top: -9rem; left: -5rem; }
   .home-tart { bottom: -9rem; right: -5rem; }
