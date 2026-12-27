@@ -243,7 +243,7 @@ form.card .button { justify-self: start; }
 .home-piece { position: absolute; width: clamp(15rem, 27vw, 29rem); filter: drop-shadow(0 18px 16px oklch(0.15 0.03 110 / 0.55)); }
 .home-chicken { top: -5%; left: 1%; rotate: -14deg; width: clamp(14rem, 22vw, 24rem); }
 .home-held { position: absolute; top: 3%; right: 1%; width: clamp(13rem, 22vw, 23rem); padding-bottom: 1.4rem; }
-.home-held img { width: 100%; filter: drop-shadow(0 18px 16px oklch(0.15 0.03 110 / 0.55)); }
+.home-held img { width: 100%; height: auto; filter: drop-shadow(0 18px 16px oklch(0.15 0.03 110 / 0.55)); }
 .home-tart { bottom: -14%; right: 3%; }
 .home-gravy { bottom: -13%; left: -4%; rotate: 12deg; }
 

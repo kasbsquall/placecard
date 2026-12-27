@@ -4,7 +4,7 @@ import { answerFor } from "../convex/lib/reading";
 import { cleanAvoids, tidy } from "../convex/lib/table";
 import { labelOn } from "../convex/lib/webLabel";
 
-// 390 cases a separate reviewer wrote to break our rules, each one [what a guest avoids, words on a pack].
+// 390 cases a separate AI reviewer wrote to break our rules, each one [what a guest avoids, words on a pack].
 // The rules were fixed against them, so they guard what works now. They don't measure unseen labels.
 const flags = ([avoid, text]: string[]) =>
   answerFor(cleanAvoids([avoid]), [{ id: 1, name: "item", text: tidy(text) }]).status === "found";

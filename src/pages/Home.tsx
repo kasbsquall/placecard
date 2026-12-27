@@ -48,7 +48,7 @@ export function Home() {
     <main className="home linen">
       {PIECES.map((p) => <img key={p} className={`home-piece home-${p}`} src={`/table/${p}.webp`} alt="" />)}
       <div className="home-held" aria-hidden>
-        <img src="/table/covered.webp" alt="" />
+        <img src="/table/covered.webp" alt="" width={720} height={654} />
         <span className="tag tag-expired"><span className="tag-name">Green beans</span><span className="tag-line"><ClockCountdownIcon weight="light" size={18} /> On hold: read the new label</span></span>
       </div>
       <div className="home-card">
