@@ -1,6 +1,6 @@
 /**
- * Plain code that decides every answer. No AI here: a model may copy a label out of a photo,
- * but only these rules say what the words mean, and each flag carries the words behind it.
+ * Plain code that decides every answer. No AI here: a model may write down what the cook said,
+ * but only these rules say what a label means, and each flag carries the words behind it.
  * When in doubt they flag: a wrong flag costs a second look, a missed one costs much more.
  */
 import { ALIASES, ALSO, FAMILY, LOOKALIKES, MAJOR, WORDS, type Major } from "./foods";
@@ -18,7 +18,7 @@ const fold = (text: string) =>
 /** The singular forms a typed word could have: "olives" gives olives, olive and oliv. */
 function singulars(word: string): string[] {
   const forms = [word, word.replace(/ies$/, "y"), word.replace(/es$/, ""), word.replace(/s$/, ""), word.replace(/y$/, "ie")];
-  return [...new Set(forms)].filter((f) => f.length > 1).map(escape);
+  return [...new Set(forms)].filter((f) => f.length > 1);
 }
 
 /** A whole word or phrase with letters on neither side. Its plural counts too. */
@@ -47,19 +47,28 @@ function widen(text: string, from: number, to: number): { start: number; end: nu
 const familyOf = (word: string) =>
   MAJOR.filter((major) => new RegExp(`^(?:${WORDS[major].join("|")})(?:es|s)?$`, "i").test(word));
 
+/** The text with every phrase that only looks like this food blanked out. Positions don't move. */
+const without = (text: string, major: Major) =>
+  (LOOKALIKES[major] ?? []).reduce((t, phrase) => t.replace(new RegExp(`\\b${phrase}\\b`, "gi"), (m) => "\u0000".repeat(m.length)), text);
+
+/** "Soy sauce" and "goat milk" name a major allergen inside a longer phrase, so the whole family is checked. */
+const namedInside = (phrase: string) => MAJOR.filter((major) => wholeWords(FAMILY[major]).test(without(phrase, major)));
+
 /** Finds every place `text` names something in `avoid`. Offsets point into the original text. */
 export function findIn(text: string, avoid: string): Span[] {
   const word = fold(avoid.normalize("NFC")).trim().toLowerCase();
   if (!word) return [];
   const folded = fold(text);
-  const majors = isMajor(word) ? [word] : (ALIASES[word] ?? []);
-  const families = majors.length > 0 ? [] : familyOf(word);
+  const known = isMajor(word) ? [word] : (ALIASES[word] ?? []);
+  const families = known.length > 0 ? [] : familyOf(word);
+  const majors = known.length > 0 || families.length > 0 ? known : namedInside(word);
   const found = [...majors, ...families].flatMap((major) => {
-    const hidden = (LOOKALIKES[major] ?? []).reduce(
-      (t, phrase) => t.replace(new RegExp(`\\b${phrase}\\b`, "gi"), (m) => "\u0000".repeat(m.length)), folded);
-    return [...hidden.matchAll(wholeWords(families.length > 0 ? FAMILY[major] : WORDS[major]))];
+    return [...without(folded, major).matchAll(wholeWords(families.length > 0 ? FAMILY[major] : WORDS[major]))];
   });
-  if (!isMajor(word)) found.push(...folded.matchAll(wholeWords([...singulars(word), ...(ALSO[word] ?? [])])));
+  if (!isMajor(word)) {
+    const forms = singulars(word);
+    found.push(...folded.matchAll(wholeWords([...forms.map(escape), ...forms.flatMap((f) => ALSO[f] ?? [])])));
+  }
   const spans: Span[] = [];
   for (const match of found.sort((a, b) => a.index - b.index)) {
     const { start, end } = widen(text, match.index, match.index + match[0].length);
@@ -69,8 +78,8 @@ export function findIn(text: string, avoid: string): Span[] {
   return spans;
 }
 
-/** Two quotes per food and ingredient are plenty, and they keep an answer small. */
-const QUOTES = 2;
+/** Enough to ring every place on a real label, and few enough to keep an answer small. */
+const QUOTES = 12;
 
 export type Read<Id> = { id: Id; name: string; text?: string };
 export type Hit<Id> = Span & { source: "label" | "name"; ingredientId: Id; ingredient: string };

@@ -1,14 +1,17 @@
+import { ClockCountdownIcon } from "@phosphor-icons/react";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { go, newKey, path } from "../lib/links";
 import { explain } from "../lib/talk";
+import { useTitle } from "../lib/title";
 
-const PIECES = ["chicken", "salad", "tart", "gravy"];
+const PIECES = ["chicken", "tart", "gravy"];
 
 export function Home() {
   const createSample = useMutation(api.dinners.createSample);
   const create = useMutation(api.dinners.create);
+  useTitle(undefined);
   const [own, setOwn] = useState(false);
   const [title, setTitle] = useState("");
   const [day, setDay] = useState("");
@@ -44,11 +47,15 @@ export function Home() {
   return (
     <main className="home linen">
       {PIECES.map((p) => <img key={p} className={`home-piece home-${p}`} src={`/table/${p}.webp`} alt="" />)}
+      <div className="home-held" aria-hidden>
+        <img src="/table/covered.webp" alt="" />
+        <span className="tag tag-expired"><span className="tag-name">Green beans</span><span className="tag-line"><ClockCountdownIcon weight="light" size={18} /> On hold: read the new label</span></span>
+      </div>
       <div className="home-card">
         <p className="brand">Placecard</p>
         <h1>You swapped the breadcrumbs. Maya's answer just expired.</h1>
-        <p>A live table for dinners with food allergies. Every answer quotes the label it came from. Change one ingredient and that dish goes on hold on every open card until someone reads the new label. You see who still needs telling.</p>
-        <p className="home-fact"><strong>44%</strong> <span>of the time, a second pack of breadcrumbs lists a major allergen the first one doesn't. That's every pair of 83 US labels on Open Food Facts.</span></p>
+        <p>A live table for dinners with food allergies. Every answer quotes the label it came from. Change one ingredient and those answers expire on every open card until someone reads the new label.</p>
+        <p className="home-fact"><strong>44%</strong> <span>of pairs: the new pack of breadcrumbs names a major allergen the old one didn't. We compared 83 US labels from Open Food Facts.</span></p>
         {own ? (
           <form onSubmit={mine} className="home-form">
             <label className="field">Dinner <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} required autoFocus placeholder="Friday at ours" /></label>

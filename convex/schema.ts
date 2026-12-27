@@ -51,7 +51,7 @@ export default defineSchema({
     art: v.string(),
     // Goes up on every ingredient change. An answer counts only while its version matches.
     version: v.number(),
-    // Swapped ingredients whose new label nobody has read yet. Not empty means on hold.
+    // Swapped ingredients whose new label nobody has read yet, newest last. Not empty means on hold.
     waitingOn: v.array(v.id("ingredients")),
     lastSwap: v.optional(v.object({ from: v.string(), to: v.string(), at: v.number() })),
   }).index("by_dinnerId", ["dinnerId"]),

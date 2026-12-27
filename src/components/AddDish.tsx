@@ -64,7 +64,7 @@ export function AddDish({ hostKey, onDone }: { hostKey: string; onDone: () => vo
       </label>
       {names.length > 0 && (
         <fieldset className="plain">
-          <legend>Tick the plain foods, like a lemon or salt with nothing added. The rest wait for their label.</legend>
+          <legend>Tick only what comes with no label, like a lemon or a bunch of thyme. Everything else waits until you read its label.</legend>
           {names.map((n) => (
             <label key={n}><input type="checkbox" checked={plain.includes(n)} onChange={() => setPlain(plain.includes(n) ? plain.filter((p) => p !== n) : [...plain, n])} /> <span>{n}{notes[n] && notes[n] !== n && <small>{notes[n]}</small>}</span></label>
           ))}

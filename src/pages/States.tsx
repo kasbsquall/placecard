@@ -1,6 +1,24 @@
-import { Component, type ReactNode } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
+
+const SLOW = 8000;
 
 export function Laying() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW);
+    return () => clearTimeout(timer);
+  }, []);
+  if (slow) {
+    return (
+      <main className="quiet linen">
+        <div className="home-card" role="alert">
+          <h1>We can't reach the table.</h1>
+          <p>Check your connection. Until it opens, ask the cook before you eat.</p>
+          <button type="button" className="button" onClick={() => window.location.reload()}>Try again</button>
+        </div>
+      </main>
+    );
+  }
   return (
     <div className="quiet linen" role="status">
       <img src="/table/platter.webp" alt="" className="laying" />

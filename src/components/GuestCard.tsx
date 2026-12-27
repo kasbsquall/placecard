@@ -1,16 +1,32 @@
 import { ClockCountdownIcon, EyeSlashIcon, MagnifyingGlassIcon, WarningDiamondIcon, WifiSlashIcon } from "@phosphor-icons/react";
-import { Fragment } from "react";
+import { useEffect, useRef, useState } from "react";
 import { picture } from "../lib/picture";
+import { byFood, clearest } from "../lib/quotes";
 import { clearFor, list, timeOf } from "../lib/talk";
-import type { CardView, Hit } from "../lib/types";
+import type { CardView } from "../lib/types";
+import { Quotes } from "./Quotes";
 
 type Row = CardView["dishes"][number];
 const rank = ({ answer }: Row) => (!answer || answer.expired ? 0 : answer.status === "found" ? 1 : answer.status === "unread" ? 2 : 3);
 const old = (a: NonNullable<Row["answer"]>, avoids: string[]) =>
-  a.status === "found" ? list(a.hits.map((h) => `${h.avoid} in “${h.quote}”`)) : a.status === "unread" ? "Not read yet" : clearFor(avoids);
+  a.status === "found" ? list(byFood(a.hits).map((hits) => `${hits[0].avoid} in “${clearest(hits).shown[0].quote}”`)) : a.status === "unread" ? "Not read yet" : clearFor(avoids);
 
-/** One line per food and ingredient, however many times the label names it. */
-const byFood = (hits: Hit[]) => Object.values(Object.groupBy(hits, (h) => `${h.ingredientId} ${h.avoid}`)) as Hit[][];
+/** What a screen reader hears when a dish changes, dish by dish. */
+const spoken = (row: Row, avoids: string[]) =>
+  `${row.name}: ${!row.answer || row.answer.expired ? "answer expired, wait for the new label" : old(row.answer, avoids)}.`;
+
+function useNews(lines: string[]) {
+  const said = useRef<string[]>(null);
+  const [news, setNews] = useState("");
+  const all = lines.join("\n");
+  useEffect(() => {
+    const now = all.split("\n");
+    const fresh = said.current ? now.filter((line) => !said.current!.includes(line)) : [];
+    said.current = now;
+    if (fresh.length > 0) setNews(fresh.join(" "));
+  }, [all]);
+  return news;
+}
 
 function Answer({ row, avoids }: { row: Row; avoids: string[] }) {
   const { answer, lastSwap } = row;
@@ -29,7 +45,7 @@ function Answer({ row, avoids }: { row: Row; avoids: string[] }) {
           <p key={hits[0].ingredientId + hits[0].avoid}>
             <WarningDiamondIcon weight="light" size={20} aria-hidden />
             <span>
-              <b>{hits[0].avoid}:</b> found in {hits.map((h, i) => <Fragment key={h.start}>{i > 0 && " and "}<q>{h.quote}</q></Fragment>)}
+              <b>{hits[0].avoid}:</b> found in <Quotes hits={hits} />
               {hits.some((h) => h.source === "label" && h.quote.toLowerCase() !== h.ingredient.toLowerCase()) && ` on the ${hits[0].ingredient}`}
             </span>
           </p>
@@ -46,28 +62,31 @@ function Answer({ row, avoids }: { row: Row; avoids: string[] }) {
 }
 
 /** One guest's own card. The dish that just changed is always at the top. */
-export function GuestCard({ card, offline, children }: { card: CardView; offline?: boolean; children?: React.ReactNode }) {
+export function GuestCard({ card, offline, own, children }: { card: CardView; offline?: boolean; own?: boolean; children?: React.ReactNode }) {
+  const [Name, DishName] = own ? (["h1", "h2"] as const) : (["h2", "h3"] as const);
+  const news = useNews(card.dishes.map((row) => spoken(row, card.avoids)));
   return (
     <article className="card" aria-label={`${card.name}'s card`}>
       <header>
-        <h2>{card.name}</h2>
+        <Name>{card.name}</Name>
         <p>{card.avoids.length > 0 ? `Can't eat ${list(card.avoids)}` : "Nothing listed to avoid"}</p>
       </header>
+      <p className="caveat">This card checks words on labels and never says a dish is safe. Ask the cook about shared pans and knives.</p>
       {children}
+      <p className="sr-only" role="status">{offline ? "" : news}</p>
       {offline && <p className="offline" role="alert"><WifiSlashIcon weight="light" size={20} aria-hidden /> <span>You're offline, so an answer may have expired without showing here. They'll come back when you reconnect.</span></p>}
       {card.dishes.length === 0 && <p>No dishes on the table yet. They'll show up here as the cook adds them.</p>}
-      <ul aria-live="polite">
+      <ul>
         {card.dishes.toSorted((a, b) => rank(a) - rank(b)).map((row) => (
           <li key={row.id}>
             <img src={`/table/${!offline && row.answer?.expired !== false ? "covered" : picture(row)}.webp`} alt="" width={72} height={68} />
             <div>
-              <h3>{row.name}</h3>
+              <DishName>{row.name}</DishName>
               {offline ? <p className="answer">Can't check while you're offline.</p> : <Answer row={row} avoids={card.avoids} />}
             </div>
           </li>
         ))}
       </ul>
-      <footer>We only check words on labels. Nothing here says a dish is safe, and we can't know about shared pans or knives. Ask the cook.</footer>
     </article>
   );
 }

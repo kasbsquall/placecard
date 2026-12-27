@@ -11,7 +11,7 @@ export function Label({ text, hits }: { text: string; hits: Hit[] }) {
   marks.forEach((m, i) => {
     parts.push(text.slice(at, m.start));
     parts.push(
-      <mark key={m.start} style={{ "--i": i } as React.CSSProperties}>
+      <mark key={m.start} style={{ "--i": Math.min(i, 5) } as React.CSSProperties}>
         {text.slice(m.start, m.end)}
         <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden>
           <path d="M12 7C40 0 97 2 98 19c1 16-34 20-54 20C16 39 1 32 2 20 3 9 28 3 62 3" vectorEffect="non-scaling-stroke" />

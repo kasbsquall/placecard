@@ -91,6 +91,22 @@ describe("a swap", () => {
     await expect(t.mutation(api.dishes.undoSwap, { hostKey: k.hostKey, ingredientId: crumbs.id })).rejects.toThrow("already been read");
   });
 
+  test("with several swaps waiting, undoing the newest leaves the others on hold", async () => {
+    const { t, k, dish } = await sample();
+    const id = async (name: string) => (await dish("Green beans")).ingredients.find((i) => i.name === name)!.id;
+    const [garlic, crumbs] = [await id("garlic"), await id("breadcrumbs")];
+    const swap = (ingredient: typeof garlic, product: string) => t.mutation(api.dishes.swap, { hostKey: k.hostKey, ingredientIds: [ingredient], product });
+    await swap(garlic, "shallots");
+    await swap(crumbs, "Harvest panko");
+    await swap(garlic, "onions");
+    // The newest swap is last: it's the one the note names, opens and undoes.
+    expect((await dish("Green beans")).waitingOn).toEqual([crumbs, garlic]);
+    await t.mutation(api.dishes.undoSwap, { hostKey: k.hostKey, ingredientId: garlic });
+    const beans = await dish("Green beans");
+    expect(beans).toMatchObject({ onHold: true, waitingOn: [crumbs], lastSwap: { from: "breadcrumbs", to: "Harvest panko" } });
+    expect(beans.answers.every((a) => a.expired)).toBe(true);
+  });
+
   test("changing what you avoid can't bring an expired answer back", async () => {
     const { t, k, card } = await sample();
     await t.mutation(api.dishes.say, { hostKey: k.hostKey, sentence: "I changed the breadcrumbs" });

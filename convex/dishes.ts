@@ -76,6 +76,12 @@ export const undoSwap = mutation({
       lookup: undefined,
       previousText: undefined,
     });
+    // With another swap still waiting, that one becomes the news on every card.
+    const next = dish.waitingOn.filter((w) => w !== ingredient._id).at(-1);
+    const waiting = next && (await ctx.db.get("ingredients", next));
+    if (waiting && dish.lastSwap) {
+      await ctx.db.patch("dishes", dish._id, { lastSwap: { ...dish.lastSwap, from: waiting.previousName ?? waiting.name, to: waiting.name } });
+    }
     await settle(ctx, dish, ingredient._id);
     return null;
   },

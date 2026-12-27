@@ -7,9 +7,13 @@ export const DAY = 24 * 60 * 60 * 1000;
 
 export const fail = (message: string) => new ConvexError(message);
 
+/** Packs and web pages carry invisible hyphens and joined letters that would hide a word. */
+export const tidy = (text: string) =>
+  text.normalize("NFC").replace(/[\u00ad\u200b\u2060\ufeff]/g, "").replace(/[\ufb00-\ufb06]/g, (c) => c.normalize("NFKC"));
+
 /** Trims text a person typed and refuses it when it's empty or too long. */
 export function clean(value: string, max: number, what: string): string {
-  const text = value.normalize("NFC").trim();
+  const text = tidy(value).trim();
   if (!text) throw fail(`Add ${what}.`);
   if (text.length > max) throw fail(`Keep ${what} under ${max} characters.`);
   return text;
@@ -37,10 +41,19 @@ export async function newGuestKey(ctx: QueryCtx, guestKey: string): Promise<stri
   return guestKey;
 }
 
+const BEFORE = /^(?:no|any|all|kinds? of|a|an|the|my|i|i'?m|i am|am|have|has|with|very|severe(?:ly)?|mild(?:ly)?|strict(?:ly)?|allergic|allerg(?:y|ies)|anaphylactic|intolerant|sensitive|to|avoid(?:ing)?|free (?:from|of)|(?:can'?t|cannot|don'?t) (?:eat|have))(?=[\s:-]|$)[\s:-]*/;
+const AFTER = /(?:^|[\s-]+)(?:allerg(?:y|ies|ic)|intoleran(?:t|ce)|sensitiv(?:e|ity)|disease|free|products?|diet|severe|mild|kinds?|please)$/;
+
+/** Takes off whatever a guest wrote around the food: "severe peanut allergy" is peanut, "gluten-free" is gluten. */
+function bare(phrase: string): string {
+  const next = phrase.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").replace(BEFORE, "").replace(AFTER, "");
+  return next === phrase ? phrase : bare(next);
+}
+
 /** "Kiwi and mango." becomes two foods, with nothing around them that would stop a match. */
 export function cleanAvoids(avoids: string[]): string[] {
-  const foods = avoids.flatMap((a) => a.normalize("NFC").toLowerCase().split(/[,;/&\n]|\band\b/));
-  const list = [...new Set(foods.map((f) => f.trim().replace(/^(?:no|any|all|allergic to|allergy to)\s+/, "").replace(/\s+(?:allerg(?:y|ies)|intoleran(?:t|ce)|disease)$/, "").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "")).filter(Boolean))];
+  const foods = avoids.flatMap((a) => tidy(a).toLowerCase().replace(/[\u2018\u2019]/g, "'").split(/[,;/&+()\n]|\b(?:and|or)\b/));
+  const list = [...new Set(foods.map(bare).filter(Boolean))];
   if (list.length > LIMITS.avoids) throw fail(`List up to ${LIMITS.avoids} foods.`);
   if (list.some((a) => a.length < 2 || a.length > 40)) throw fail("Name each food in 2 to 40 letters.");
   return list;

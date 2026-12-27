@@ -43,8 +43,8 @@ const bare = (text: string) => text.toLowerCase().replace(/\]\([^)\n]{0,2000}\)/
 
 /** True when every line is on the page as written. One that isn't may be made up, so none are used. */
 export function linesOnPage(lines: string[], markdown: string): boolean {
-  const page = bare(markdown.slice(0, PAGE));
-  return lines.length > 0 && lines.every((line) => bare(line).length > 1 && page.includes(bare(line)));
+  const page = ` ${bare(markdown.slice(0, PAGE))} `;
+  return lines.length > 0 && lines.every((line) => bare(line).length > 1 && page.includes(` ${bare(line)} `));
 }
 
 function findRecipe(node: Json, depth: number): Recipe | null {

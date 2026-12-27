@@ -13,7 +13,7 @@ function summary(dish: DishData, guests: Guest[], only?: string) {
   if (named.length > 0) {
     const who = list(named.map((a) => guests.find((g) => g.id === a.guestId)?.name ?? ""));
     const text = only ? `${who}: ${list([...new Set(named[0].hits.map((h) => h.avoid))])}` : who;
-    return { icon: WarningDiamondIcon, tone: "found", text: `Not for ${text}${unread > 0 ? `, ${count(unread, "label")} not read` : ""}` };
+    return { icon: WarningDiamondIcon, tone: "found", text: `Flagged for ${text}${unread > 0 ? `, ${count(unread, "label")} not read` : ""}` };
   }
   if (unread > 0) return { icon: EyeSlashIcon, tone: "unread", text: `${count(unread, "label")} not read` };
   return { icon: MagnifyingGlassIcon, tone: "clear", text: answers.length > 0 ? CLEAR : "No guests to check yet" };

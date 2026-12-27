@@ -19,7 +19,7 @@ export function AvoidPicker({ value, onChange }: { value: Avoiding; onChange: (v
       <label className="field">Anything else, separated by commas
         <input value={value.other} onChange={(e) => onChange({ ...value, other: e.target.value })} maxLength={200} placeholder="mushrooms, kiwi" />
       </label>
-      <p className="hint">We know other names for the nine foods above. For anything else we look for the word you type.</p>
+      <p className="hint">We know other names for the nine foods above and for a few more, like corn and sulfites. For anything else we look for the word you type, so spell it the way a label would.</p>
     </>
   );
 }

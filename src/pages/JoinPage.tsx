@@ -5,6 +5,7 @@ import { AvoidPicker } from "../components/AvoidPicker";
 import { toList, type Avoiding } from "../lib/avoids";
 import { go, newKey, path } from "../lib/links";
 import { explain } from "../lib/talk";
+import { useTitle } from "../lib/title";
 import { Gone, Laying } from "./States";
 
 export function JoinPage({ inviteKey }: { inviteKey: string }) {
@@ -14,6 +15,7 @@ export function JoinPage({ inviteKey }: { inviteKey: string }) {
   const [avoiding, setAvoiding] = useState<Avoiding>({ picked: [], other: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  useTitle(dinner ? `Take a seat at ${dinner.title}` : undefined);
   if (dinner === undefined) return <Laying />;
   if (dinner === null) return <Gone />;
 
@@ -24,7 +26,7 @@ export function JoinPage({ inviteKey }: { inviteKey: string }) {
     const guestKey = newKey();
     try {
       await join({ inviteKey, guestKey, name, avoids: toList(avoiding) });
-      go(path.card(guestKey));
+      go(path.card(guestKey), true);
     } catch (err) {
       setError(explain(err));
       setBusy(false);

@@ -1,4 +1,6 @@
-import { LIMITS } from "./table";
+import { MAJOR } from "./foods";
+import { findIn } from "./reading";
+import { LIMITS, tidy } from "./table";
 
 export type Page = { url: string; title: string; markdown: string };
 export type WebLabel = { url: string; title: string; text: string };
@@ -13,12 +15,23 @@ const words = (markdown: string) =>
     .filter(Boolean);
 
 const HEADING = /^ingredients?\b(?:(?:\s*[&,]|\s+and)\s+[a-z]+(?:\s+[a-z]+)?)?\s*(?::\s*(.*))?$/i;
-const WARNING = /^(?:contains\b(?!:?\s*\d)|may (?:also )?contain|allerg|manufactured (?:in|on)|made (?:in a|on))/i;
+const MADE = "(?:manufactured|made|processed|produced|packaged|packed|prepared)";
+const WARNING = new RegExp(`^(?:contains\\b(?!:?\\s*(?:\\d|less|one or more))|may (?:also )?(?:contain|be ${MADE})|allerg|warning|traces|(?:this product (?:is |was )?)?${MADE} (?:in|on)\\b|this product (?:also )?(?:contains|may))`, "i");
+/** "Contains 2% or less of: ..." starts like a warning, but it's the end of the list. */
+const SMALL_PRINT = /^contains:?\s*(?:\d+\s*%|less|one or more)/i;
 /** A title such as "Allergen information:", with the foods on the next line. */
 const WARNING_TITLE = /^(?:contains|may contain|allerg\w*(?:\s+(?:info(?:rmation)?|statement|warning|advice))?)\s*:?$/i;
-const STOP = /^(?:nutrition|serving|calories|about \d+ servings|amount|directions|description|related|foods related|fast answers|prep|reviews)/i;
-/** How far past the list an allergen line can be. Some pages put it after the nutrition table. */
-const NEARBY = 60;
+const STOP = /^(?:nutrition|serving|calories|about \d+ servings|amount|directions|description|related|foods related|fast answers|prep(?:aration)?\b|reviews)/i;
+/** A second list with its own name, still part of the same product. */
+const PART = /^(?:topping|filling|crust|sauce|coating|frosting|icing|glaze|seasoning|dressing|dough|base)\b.{0,20}$/i;
+/** How far an allergen line can be from the list. Some pages put it after the nutrition table, a few just before. */
+const NEARBY = 120;
+const BEFORE = 8;
+
+const namesFood = (line: string) => line.length <= 80 && MAJOR.some((food) => findIn(line, food).length > 0);
+/** "NONFAT" on one line and "MILK" on the next. */
+const isWrapped = (list: string, line: string) =>
+  !/\.$/.test(list) && list === list.toUpperCase() && line === line.toUpperCase() && line.split(" ").length <= 3 && namesFood(line);
 
 /** A real list has commas, which menus don't. */
 const isList = (line: string) => line.length >= 12 && line.length <= LIMITS.label && line.split(",").length >= 3;
@@ -36,7 +49,7 @@ const isWhole = (text: string) =>
  * the list ends, there's no suggestion, and the cook copies the pack.
  */
 export function labelOn(markdown: string): string | null {
-  const lines = words(markdown.slice(0, 400_000));
+  const lines = words(tidy(markdown.slice(0, 400_000)));
   for (const [i, line] of lines.entries()) {
     const heading = HEADING.exec(line.slice(0, LIMITS.label + 40));
     if (!heading) continue;
@@ -48,20 +61,30 @@ export function labelOn(markdown: string): string | null {
     let list = first;
     let next = at + 1;
     while (next < lines.length && !WARNING.test(lines[next]) && !STOP.test(lines[next])) {
-      if (isWhole(list) && !lines[next].includes(",") && !/^\p{Ll}/u.test(lines[next])) break;
+      if (isWhole(list) && !lines[next].includes(",") && !SMALL_PRINT.test(lines[next]) && !/^\p{Ll}/u.test(lines[next]) && !isWrapped(list, lines[next]) && !PART.test(lines[next])) break;
       list += `\n${lines[next]}`;
       next += 1;
     }
     if (!isWhole(list) || isGlued(list) || FOLDED.test(`${list} ${lines[next] ?? ""}`)) continue;
 
-    const warnings = new Set<string>();
+    const warnings = new Set(lines.slice(Math.max(0, i - BEFORE), i).filter((l) => WARNING.test(l) && namesFood(l)));
     for (let near = next; near < Math.min(lines.length, next + NEARBY); near += 1) {
-      if (WARNING_TITLE.test(lines[near])) {
+      if (!WARNING.test(lines[near])) continue;
+      let warning = lines[near];
+      if (WARNING_TITLE.test(warning)) {
         const foods = lines[near + 1];
         if (!foods || STOP.test(foods)) return null;
-        warnings.add(`${lines[near].replace(/\s*:$/, "")}: ${foods}`);
+        if (WARNING.test(foods)) continue;
+        warning = `${warning.replace(/\s*:$/, "")}: ${foods}`;
         near += 1;
-      } else if (WARNING.test(lines[near])) warnings.add(lines[near]);
+      }
+      // Foods under it, one per line, belong to the same warning.
+      while (!/\.$/.test(warning) && lines[near + 1] && !WARNING.test(lines[near + 1]) && namesFood(lines[near + 1])) {
+        near += 1;
+        warning += `\n${lines[near]}`;
+      }
+      if (!isWhole(warning)) return null;
+      warnings.add(warning);
     }
     const label = [list, ...warnings].join("\n");
     if (label.length <= LIMITS.label) return label;

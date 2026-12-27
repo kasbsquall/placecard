@@ -68,7 +68,16 @@ describe("never missing a food that's there", () => {
     expect(quotes(label, "jalapeno")).toEqual(["jalapeño"]);
   });
   test("a label that repeats a word can't bloat the answer", () => {
-    expect(answerFor(["aa"], [{ id: 1, name: "x", text: "aa,".repeat(900) }]).hits).toHaveLength(2);
+    expect(answerFor(["aa"], [{ id: 1, name: "x", text: "aa,".repeat(900) }]).hits).toHaveLength(12);
+  });
+});
+
+describe("what a guest writes around a food", () => {
+  test.each([["gluten free", "enriched wheat flour"], ["dairy-free", "whole milk"], ["I'm allergic to peanuts", "peanuts"], ["severe peanut allergy", "peanuts"], ["peanuts (severe)", "peanuts"], ["raw eggs", "eggs"], ["peanuts or tree nuts", "almonds"], ["wheat products", "linguine"]])(
+    "%s is flagged by %s", (typed, text) => expect(answerFor(cleanAvoids([typed]), [{ id: 1, name: "item", text }]).status).toBe("found"));
+  test("a phrase only widens to the family it names", () => {
+    expect(quotes("almonds", "pine nuts")).toEqual([]);
+    expect(quotes("whole milk", "coconut milk")).toEqual([]);
   });
 });
 
@@ -153,6 +162,11 @@ describe("labels found on the web", () => {
     expect(labelOn("Ingredients:\nCrust: flour, water, salt.\nFilling: cream, egg, sugar.\nNutrition facts")).toContain("cream, egg, sugar");
     expect(labelOn("Ingredients: wheat flour, water, salt.\nNutrition facts\nCalories 110\nContains: milk.")).toContain("Contains: milk.");
     expect(labelOn("Ingredients: wheat flour, water, salt.\nAllergen Information:\nMilk, egg")).toContain("Allergen Information: Milk, egg");
+  });
+  test("keeps the small print that starts like a warning, and refuses one cut short", () => {
+    expect(labelOn("Ingredients: Wheat Flour, Water, Salt.\nContains 2% or less of sesame seeds.\nNutrition facts")).toContain("sesame seeds");
+    expect(labelOn("Ingredients: Wheat Flour, Water, Salt.\nContains: Wheat, Soy,\nMilk, Sesame.")).toContain("Milk, Sesame.");
+    expect(labelOn("Ingredients: Wheat Flour, Water, Salt.\nContains: Wheat, Soy,")).toBeNull();
   });
   test.each(["wheat flour, water, salt,", "wheat flour, water, salt and", "wheat flour, water, salt.\nAllergen Information:", "wheat flour, water, yeast... Read more", "wheat flour, water, yeast\nShow more", "DISTILLEDWHITEVINEGAR, SOYLECITHIN, SALT"])(
     "a cut list is refused: %s", (cut) => expect(labelOn(`Ingredients: ${cut}`)).toBeNull());

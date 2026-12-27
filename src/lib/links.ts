@@ -7,8 +7,9 @@ export const path = {
 };
 export const fullLink = (p: string) => window.location.origin + p;
 
-export function go(to: string) {
-  window.history.pushState(null, "", to);
+/** `instead` drops the page we came from, so going back can't take a second seat. */
+export function go(to: string, instead = false) {
+  window.history[instead ? "replaceState" : "pushState"](null, "", to);
   window.dispatchEvent(new PopStateEvent("popstate"));
   window.scrollTo(0, 0);
 }

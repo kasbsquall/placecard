@@ -24,7 +24,7 @@ export async function swapIngredients(ctx: MutationCtx, dinner: Doc<"dinners">, 
   if (kept) return put({ state: "found", search, title: kept.title, url: kept.url, text: kept.text });
   // Out of allowance only means no suggestion. It never stops a swap.
   const allowed = (await limits.limit(ctx, "label", { key: dinner._id })).ok && (await limits.limit(ctx, "allLabel")).ok;
-  if (!allowed) return;
+  if (!allowed) return put({ state: "none" });
   await put({ state: "looking" });
   const waiting = swapped.map(({ id, swaps }) => ({ id, swaps }));
   await ctx.scheduler.runAfter(0, internal.firecrawl.findLabel, { product: product.trim(), replaced: swapped[0].from, search, swapped: waiting });
@@ -48,7 +48,7 @@ async function swapOne(ctx: MutationCtx, dinner: Doc<"dinners">, id: Id<"ingredi
   });
   await ctx.db.patch("dishes", dish._id, {
     version: dish.version + 1,
-    waitingOn: [...new Set([...dish.waitingOn, id])],
+    waitingOn: [...dish.waitingOn.filter((w) => w !== id), id],
     lastSwap: { from: ingredient.name, to: name, at: Date.now() },
   });
   return { id, swaps, from: ingredient.name };

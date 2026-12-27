@@ -12,9 +12,11 @@ When an ingredient changes, every answer for that dish expires on every guest's 
 
 We compared real US labels from Open Food Facts. Between two different packs of breadcrumbs, the second one names a major allergen the first didn't in 3,013 of 6,806 ordered pairs (44%, 83 labels). For Worcestershire sauce it's 1,746 of 3,782 (46%, 62 labels).
 
-On 696 labels of nine kinds of product, our rules find 746 of the 766 allergens listed for them in the ingredient list alone. Searching for the plain names finds 620. We read the 20 it misses: their ingredient list never names the food, which is why the app asks for the pack's "Contains" line too. We also read the 68 flags the lists don't have. Most are foods the lists missed, like pine nuts. The rest are the rules being careful, like taking Worcestershire sauce for fish.
+On 696 labels of nine kinds of product, our rules find 746 of the 766 allergens listed for them in the ingredient list alone. Searching for the plain names finds 620. We read the 20 it misses: their ingredient list never names the food, which is why the app asks for the pack's "Contains" line too. We also read the 72 flags the lists don't have. Most are foods the lists missed, like pine nuts. The rest are the rules being careful, like taking Worcestershire sauce for fish.
 
 These are pairs of labels, not shopping trips. Open Food Facts works out part of its allergen lists from the same text, so this isn't an independent lab test. The numbers are checked by `npm test` (`tests/labels.test.ts`).
+
+A separate reviewer also wrote 390 cases to break the rules, such as "severe peanut allergy" typed by a guest or a warning split over two lines. The rules were fixed against them, and `tests/cases.test.ts` keeps them that way.
 
 ## How it works
 
@@ -26,6 +28,7 @@ These are pairs of labels, not shopping trips. Open Food Facts works out part of
 - A label can come from its barcode, by camera or by typing the digits. `convex/barcodes.ts` looks it up in Open Food Facts and keeps it a week. The cook compares it with the pack before it counts.
 - Each guest's phone reports which version it is showing, so the cook knows who has seen the latest answer and who still needs telling.
 - The cook's table and each guest's card are separate Convex queries. A guest's card holds only that guest's answers.
+- The cook seats people with a QR code or a link. In the sample dinner you can take a seat yourself and watch your own card expire.
 - There are no accounts. Each link carries a random key after the `#`, which browsers don't send to the web server.
 - Finished dinners are deleted by an hourly cron.
 

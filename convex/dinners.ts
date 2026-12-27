@@ -81,7 +81,7 @@ export const table = query({
         lastSwap: dish.lastSwap ?? null,
         ingredients: ingredients
           .filter((i) => i.dishId === dish._id)
-          .map(({ _id, name, text, swaps, previousText, lookup }) => ({ id: _id, lookup: lookup ?? null, name, text: text ?? null, swaps: swaps ?? 0, previousText: previousText ?? null })),
+          .map(({ _id, name, text, swaps, previousName, previousText, lookup }) => ({ id: _id, lookup: lookup ?? null, name, text: text ?? null, swaps: swaps ?? 0, previousName: previousName ?? null, previousText: previousText ?? null })),
         answers: answers
           .filter((a) => a.dishId === dish._id)
           .map((a) => ({

@@ -24,12 +24,12 @@ test("a plain search for the nine names finds fewer", () => {
   expect(listed.filter((l) => plain[l.food].test(l.text)).length).toBe(620);
 });
 
-// We read all 68. Most are foods the lists missed, like pine nuts and soybean oil.
+// We read all 72. Most are foods the lists missed, like pine nuts and soybean oil.
 // The rest are the rules being careful, like taking Worcestershire sauce for fish.
-test("flags 68 foods the lists don't have", () => {
+test("flags 72 foods the lists don't have", () => {
   const foods = [...new Set(Object.values(TAGS))];
   const extra = labels.flatMap((l) => foods.filter((food) => finds(l.text, food) && !listed.some((x) => x.code === l.code && x.food === food)).map((food) => `${food} | ${findIn(l.text, food).map((s) => s.quote).join(" ; ")}`));
-  expect(extra.length).toBe(68);
+  expect(extra.length).toBe(72);
 });
 
 test("a barcode label never drops a listed allergen", () => {
@@ -42,12 +42,12 @@ test("a barcode label never drops a listed allergen", () => {
 test.each([
   ["breadcrumbs", 83, 3013, 6806],
   ["worcestershire-sauces", 62, 1746, 3782],
-  ["crackers", 94, 5044, 8742],
+  ["crackers", 94, 5061, 8742],
   ["chocolate-chips", 22, 138, 462],
   ["margarines", 78, 2377, 6006],
   ["barbecue-sauces", 92, 2477, 8372],
   ["broths", 96, 995, 9120],
-  ["pestos", 74, 2514, 5402],
+  ["pestos", 74, 2525, 5402],
   ["salad-dressings", 95, 4915, 8930],
 ])("%s: across %i labels, %i of %i swaps add a major allergen", (kind, count, adding, swaps) => {
   const packs = labels.filter((l) => l.kind === kind).map((l) => MAJOR.filter((food) => finds(l.text, food)));

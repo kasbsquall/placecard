@@ -1,11 +1,13 @@
 import { useMutation } from "convex/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
+import { byFood } from "../lib/quotes";
 import { play } from "../lib/sound";
 import { dayOf, explain, list, siteOf } from "../lib/talk";
 import type { Dish, Guest, Ingredient } from "../lib/types";
 import { Barcode } from "./Barcode";
 import { Label } from "./Label";
+import { Quotes } from "./Quotes";
 
 const SAMPLE_LABEL = "enriched wheat flour, sesame seeds, whey (milk), salt";
 
@@ -24,6 +26,12 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
   const [found, setFound] = useState<{ name: string; updatedAt: number } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // The form is gone once the label is read, so focus moves to what came of it.
+  const result = useRef<HTMLDivElement>(null);
+  const isRead = ingredient.text !== null;
+  useEffect(() => {
+    if (isRead) result.current?.focus();
+  }, [isRead]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -41,9 +49,9 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
   if (ingredient.text !== null) {
     if (dish.onHold) {
       return (
-        <div className="reading">
+        <div className="reading reading-done">
           <Label text={ingredient.text} hits={[]} />
-          <div className="reading-side">
+          <div className="reading-side" ref={result} tabIndex={-1}>
             <p>Got it. {dish.name} stays on hold until you read the label for the {list(dish.ingredients.filter((i) => dish.waitingOn.includes(i.id)).map((i) => i.name))}. Then we'll check them all together.</p>
             <button type="button" className="button" onClick={onDone}>Back to the table</button>
           </div>
@@ -55,20 +63,15 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
       .map((a) => ({ guest: guests.find((g) => g.id === a.guestId), hits: a.hits.filter((h) => h.ingredientId === ingredient.id) }))
       .filter((f) => f.guest && f.hits.length > 0);
     return (
-      <div className="reading">
+      <div className="reading reading-done">
         <Label text={ingredient.text} hits={hits} />
-        <div className="reading-side">
-          {ingredient.previousText && (
-            <p className="before"><b>Before the swap</b>{ingredient.previousText}</p>
-          )}
+        <div className="reading-side" ref={result} tabIndex={-1}>
           {flagged.length > 0 ? (
             <ul className="flagged">
               {flagged.map(({ guest, hits: found }) => (
                 <li key={guest!.id}>
                   <strong>{guest!.name}</strong>
-                  {found.map((h) => (
-                    <span key={h.start + h.avoid}>{h.avoid}: found in <q>{h.quote}</q></span>
-                  ))}
+                  {byFood(found).map((all) => <span key={all[0].avoid}>{all[0].avoid}: found in <Quotes hits={all} /></span>)}
                 </li>
               ))}
             </ul>
@@ -76,6 +79,7 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
             <p>Nothing on this label names what your guests avoid. That covers only the words you gave us.</p>
           )}
           {guests.length > 0 && <p aria-live="polite">{news(dish, guests)}</p>}
+          {ingredient.previousText && <p className="before"><b>Before the swap</b>{ingredient.previousText}</p>}
           <button type="button" className="button" onClick={onDone}>Back to the table</button>
         </div>
       </div>
@@ -106,7 +110,7 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
           <button type="button" className="text-button" onClick={() => { setText(SAMPLE_LABEL); setFound(null); }}>Fill in the made-up sample label</button>
         )}
         {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" form="label" className="button" disabled={busy || looking || !text.trim()}>{busy ? "Reading…" : found || web ? "It matches my pack. Read it" : "Read this label"}</button>
+        <button type="submit" form="label" className="button" disabled={busy || looking || !text.trim()}>{busy ? "Reading…" : found || web ? "It matches my pack. Use it" : "Read this label"}</button>
         <Barcode hostKey={hostKey} onLook={(now) => { setLooking(now); if (now && (found || web)) { setFound(null); setText(""); } }} onFound={(label) => { setFound(label); setText(label.text); setError(""); }} />
       </div>
     </div>

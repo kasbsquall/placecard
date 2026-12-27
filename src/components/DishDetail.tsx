@@ -4,8 +4,10 @@ import { useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
 import { play } from "../lib/sound";
-import { clearFor, explain, list } from "../lib/talk";
+import { byFood } from "../lib/quotes";
+import { clearFor, explain, list, sawIt } from "../lib/talk";
 import type { Dish, Guest } from "../lib/types";
+import { Quotes } from "./Quotes";
 
 export function DishDetail({ hostKey, dish, guests, onRead, onSwapped }: {
   hostKey: string; dish: Dish; guests: Guest[]; onRead: (id: Id<"ingredients">) => void; onSwapped: () => void;
@@ -14,15 +16,19 @@ export function DishDetail({ hostKey, dish, guests, onRead, onSwapped }: {
   const [changing, setChanging] = useState<Id<"ingredients">>();
   const [product, setProduct] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    setBusy(true);
+    setError("");
     try {
       await swap({ hostKey, ingredientIds: [changing!], product });
       play("lid");
       onSwapped();
     } catch (err) {
       setError(explain(err));
+      setBusy(false);
     }
   }
 
@@ -44,7 +50,7 @@ export function DishDetail({ hostKey, dish, guests, onRead, onSwapped }: {
                     </label>
                     <p className="hint">This puts the dish on hold until you read the new label.</p>
                     {error && <p className="error" role="alert">{error}</p>}
-                    <button type="submit" className="button">Swap it</button>
+                    <button type="submit" className="button" disabled={busy || !product.trim()}>{busy ? "Swapping…" : "Swap it"}</button>
                   </form>
                 )}
               </div>
@@ -67,12 +73,12 @@ export function DishDetail({ hostKey, dish, guests, onRead, onSwapped }: {
                   {!a || a.expired ? "Expired. Waiting for the new label"
                     : a.status === "found" ? (
                       <>
-                        {a.hits.map((h) => <span key={h.ingredientId + h.start + h.avoid}>{h.avoid}: <q>{h.quote}</q></span>)}
+                        {byFood(a.hits).map((hits) => <span key={hits[0].ingredientId + hits[0].avoid}>{hits[0].avoid}: <Quotes hits={hits} /></span>)}
                         {a.unread.length > 0 && <span>Nobody has read the {list(a.unread)}</span>}
                       </>
                     )
                     : a.status === "unread" ? `Nobody has read the ${list(a.unread)}` : clearFor(g.avoids)}
-                  {a && dish.lastSwap && <span className="hint">{a.seen ? "Got the update" : "Hasn't opened the update yet"}</span>}
+                  {a && dish.lastSwap && <span className="hint">{sawIt(a.seen, dish.onHold)}</span>}
                 </dd>
               </div>
             );

@@ -1,4 +1,4 @@
-import { DeviceMobileIcon, CopyIcon, EyeIcon, EyeSlashIcon, PlusIcon, SpeakerHighIcon, SpeakerSlashIcon } from "@phosphor-icons/react";
+import { DeviceMobileIcon, EyeIcon, EyeSlashIcon, PlusIcon, SpeakerHighIcon, SpeakerSlashIcon, UserPlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "convex/react";
 import { useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
@@ -8,6 +8,7 @@ import { Confirm } from "../components/Confirm";
 import { Dish } from "../components/Dish";
 import { DishDetail } from "../components/DishDetail";
 import { GuestCard } from "../components/GuestCard";
+import { Invite } from "../components/Invite";
 import { Note } from "../components/Note";
 import { ReadLabel } from "../components/ReadLabel";
 import { Sheet } from "../components/Sheet";
@@ -15,11 +16,12 @@ import { fullLink, path } from "../lib/links";
 import { useOffline } from "../lib/offline";
 import { useSeen } from "../lib/seen";
 import { useMuted } from "../lib/sound";
-import { count, explain } from "../lib/talk";
+import { count, explain, sawIt } from "../lib/talk";
+import { useTitle } from "../lib/title";
 import type { CardView, Guest, Table } from "../lib/types";
 import { Gone, Laying } from "./States";
 
-type Open = { kind: "dish"; id: Id<"dishes"> } | { kind: "label"; id: Id<"ingredients"> } | { kind: "add" } | null;
+type Open = { kind: "dish"; id: Id<"dishes"> } | { kind: "label"; id: Id<"ingredients"> } | { kind: "add" } | { kind: "invite" } | null;
 
 /** A guest's card as the cook sees it, from the table's own live data. */
 const cardOf = (table: Table, guest: Guest): CardView => ({
@@ -39,7 +41,6 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
   const card = useQuery(api.guests.card, guestKey ? { guestKey } : "skip");
   const [open, setOpen] = useState<Open>(null);
   const [only, setOnly] = useState<string>();
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   const [muted, toggleMuted] = useMuted();
   const offline = useOffline();
@@ -50,6 +51,7 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
   const chosen = table?.guests.find((g) => g.id === only);
   // Only the sample carries a guest's key: that guest's card is live beside the table, standing in for their phone.
   const live = !!card && (!chosen || chosen.id === table?.guests[0]?.id);
+  useTitle(table?.title);
   useSeen(live ? guestKey : undefined, card, offline);
 
   if (table === undefined) return <Laying />;
@@ -82,7 +84,7 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
       </header>
 
       <main className="setting">
-        <ul className="seats" aria-label="Guests">
+        <ul className="seats" aria-label="Guests" tabIndex={0}>
           {table.guests.map((g, i) => {
             const expired = table.dishes.filter((d) => d.answers.some((a) => a.guestId === g.id && a.expired)).length;
             const upToDate = table.dishes.every((d) => d.answers.some((a) => a.guestId === g.id && a.seen));
@@ -92,7 +94,7 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
                 <button type="button" className={`place ${expired > 0 ? "place-expired" : ""}`} aria-pressed={guest?.id === g.id} onClick={() => setOnly(only === g.id ? undefined : g.id)}>
                   <strong>{g.name}</strong>
                   <span>{g.avoids.length > 0 ? g.avoids.join(", ") : "nothing listed"}</span>
-                  {changed && <small><Eye weight="light" size={16} aria-hidden /> {upToDate ? "Got the update" : "Not seen yet"}</small>}
+                  {changed && <small><Eye weight="light" size={16} aria-hidden /> {sawIt(upToDate, expired > 0)}</small>}
                   {expired > 0 && <em>{count(expired, "answer")} expired</em>}
                 </button>
               </li>
@@ -109,15 +111,13 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
         <div className="dishes">
           {table.dishes.slice(0, 4).map((d, i) => <Dish key={d.id} dish={d} guests={table.guests} only={guest?.id} index={i} onOpen={() => setOpen({ kind: "dish", id: d.id })} />)}
           <Note table={table} hostKey={hostKey} onRead={(id) => setOpen({ kind: "label", id })} onAdd={() => setOpen({ kind: "add" })}
-            onCard={guestKey ? () => beside.current?.scrollIntoView({ behavior: "smooth" }) : undefined} />
+            onCard={guestKey ? () => beside.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }) : undefined} />
           {table.dishes.slice(4).map((d, i) => <Dish key={d.id} dish={d} guests={table.guests} only={guest?.id} index={i + 4} onOpen={() => setOpen({ kind: "dish", id: d.id })} />)}
         </div>
 
         <div className="table-actions">
           {table.dishes.length > 0 && <button type="button" className="linen-button" onClick={() => setOpen({ kind: "add" })}><PlusIcon weight="light" size={20} aria-hidden /> Add a dish</button>}
-          <button type="button" className="linen-button" onClick={async () => { await navigator.clipboard.writeText(invite); setCopied(true); setTimeout(() => setCopied(false), 2000); }}>
-            <CopyIcon weight="light" size={20} aria-hidden /> <span aria-live="polite">{copied ? "Invite link copied" : "Copy the invite link"}</span>
-          </button>
+          <button type="button" className="linen-button" onClick={() => setOpen({ kind: "invite" })}><UserPlusIcon weight="light" size={20} aria-hidden /> {table.sample ? "Take a seat yourself" : "Invite a guest"}</button>
           {!table.sample && <Confirm className="linen-button" label="Clear the table" sure="Delete this dinner for everyone" onConfirm={() => attempt(() => clear({ hostKey }))} />}
         </div>
         {error && <p className="linen-error" role="alert">{error}</p>}
@@ -135,14 +135,15 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
           </GuestCard>
         ) : (
           <div className="card invite">
-            <h2>Send this to your guests</h2>
+            <h2>Invite your guests</h2>
             <p>They write what they can't eat and get their own card. Guests don't see each other's cards. You see everyone's when you choose their name.</p>
-            <p className="invite-link">{invite}</p>
+            <button type="button" className="button" onClick={() => setOpen({ kind: "invite" })}>Show the invite</button>
           </div>
         )}
       </aside>
 
       {open?.kind === "add" && <Sheet title="Add a dish" onClose={close}><AddDish hostKey={hostKey} onDone={close} /></Sheet>}
+      {open?.kind === "invite" && <Sheet title={table.sample ? "Take a seat at this table" : "Invite a guest"} onClose={close}><Invite link={invite} /></Sheet>}
       {dish && ingredient && (
         <Sheet key={`${ingredient.id}:${ingredient.swaps}`} title={`Label for the ${ingredient.name}`} onClose={close} wide>
           <ReadLabel hostKey={hostKey} dish={dish} ingredient={ingredient} guests={table.guests} sample={table.sample} onDone={close} />

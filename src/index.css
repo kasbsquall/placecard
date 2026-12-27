@@ -22,6 +22,7 @@
   scrollbar-color: oklch(0.6 0.04 110) transparent;
 }
 * { box-sizing: border-box; }
+body { overflow-wrap: anywhere; }
 body, h1, h2, h3, p, ul, dl, dd, fieldset { margin: 0; padding: 0; }
 ul { list-style: none; }
 fieldset { border: 0; min-width: 0; }
@@ -51,6 +52,7 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .text-button:disabled { color: var(--ink-soft); cursor: default; }
 .icon-button { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 0; border-radius: 50%; background: none; transition: background 150ms; }
 .icon-button:hover { background: oklch(0.27 0.035 150 / 0.08); }
+.icon-button:active { transform: scale(0.94); }
 .on-linen:hover { background: oklch(0.95 0.02 86 / 0.14); }
 .linen-button { display: inline-flex; align-items: center; gap: 0.5rem; border: 1px solid oklch(0.95 0.02 86 / 0.4); border-radius: 99px; padding: 0.55rem 1.1rem; background: oklch(0.25 0.035 122 / 0.55); color: var(--paper); transition: background 150ms, transform 120ms var(--out); }
 .linen-button:hover { background: oklch(0.2 0.03 122 / 0.8); }
@@ -59,7 +61,7 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .hint { color: var(--ink-soft); font-size: 0.9375rem; }
 
 .field { display: grid; gap: 0.3rem; font-weight: 560; }
-input:not([type="checkbox"]), textarea { width: 100%; border: 1px solid oklch(0.27 0.035 150 / 0.45); border-radius: var(--radius); padding: 0.6rem 0.75rem; background: oklch(0.975 0.013 88); font-weight: 400; caret-color: var(--paprika); }
+input:not([type="checkbox"]), textarea { width: 100%; border: 1px solid oklch(0.27 0.035 150 / 0.6); border-radius: var(--radius); padding: 0.6rem 0.75rem; background: oklch(0.975 0.013 88); font-weight: 400; caret-color: var(--paprika); }
 textarea { resize: vertical; }
 ::placeholder { color: oklch(0.47 0.03 120); opacity: 1; }
 
@@ -71,7 +73,7 @@ textarea { resize: vertical; }
 .made-up { margin-left: 1rem; font-size: 0.875rem; color: oklch(0.87 0.03 95); }
 .setting { align-self: start; min-height: calc(100dvh - 6.7rem); display: flex; flex-direction: column; gap: 1.1rem; padding-top: 1rem; }
 
-.seats { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem clamp(0.75rem, 2vw, 1.75rem); }
+.seats { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem clamp(0.75rem, 2vw, 1.75rem); padding-bottom: 0.6rem; }
 .seats li { animation: settle 260ms var(--out) both; animation-delay: calc(var(--i) * 30ms); }
 .seats li:nth-child(odd) .place { rotate: -1.6deg; }
 .seats li:nth-child(3n) .place { rotate: 1.8deg; }
@@ -79,6 +81,7 @@ textarea { resize: vertical; }
 .place { position: relative; display: grid; min-width: 8rem; border: 0; border-radius: 3px; padding: 0.95rem 1.1rem 0.6rem; text-align: center; background: linear-gradient(var(--paper-dim) 0 0.42rem, oklch(0.78 0.035 82) 0.42rem calc(0.42rem + 1px), var(--paper) calc(0.42rem + 1px)); box-shadow: var(--cast); transition: translate 180ms var(--out); }
 .place:hover { translate: 0 -3px; }
 .place[aria-pressed="true"] { translate: 0 -5px; outline: 2px solid var(--paper); outline-offset: 4px; }
+.place[aria-pressed="true"]:focus-visible { outline: 3px solid oklch(0.78 0.12 75); }
 .place strong { font: 600 1.25rem/1.15 var(--serif); }
 .place span { font-size: 0.9375rem; color: var(--ink-soft); }
 .place small { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; font-size: 0.875rem; color: var(--ink-soft); }
@@ -94,10 +97,11 @@ textarea { resize: vertical; }
 .tag-name { font: 600 1.125rem/1.2 var(--serif); }
 .tag-line { display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; font-size: 0.9375rem; line-height: 1.3; color: var(--ink-soft); }
 .tag-line svg { flex: none; }
-.tag-found .tag-line { color: var(--ink); font-weight: 600; }
+.tag-found { background: var(--ink); color: var(--paper); }
+.tag-found .tag-line { color: inherit; font-weight: 600; }
 .tag-expired .tag-line { color: var(--paprika); font-weight: 600; }
 
-.note { grid-column: 2; min-height: 18.5rem; align-content: center; width: min(100%, 22rem); display: grid; justify-items: center; gap: 0.8rem; border-radius: var(--radius); padding: 1.6rem 1.5rem 1.4rem; background: var(--paper); box-shadow: var(--cast); text-align: center; animation: settle 260ms var(--out) both; }
+.note { grid-column: 2; min-height: 21.5rem; align-content: center; width: min(100%, 22rem); display: grid; justify-items: center; gap: 0.8rem; border-radius: var(--radius); padding: 1.6rem 1.5rem 1.4rem; background: var(--paper); box-shadow: var(--cast); text-align: center; animation: settle 260ms var(--out) both; }
 .note form { display: grid; justify-items: center; gap: 0.8rem; width: 100%; }
 .note h1 { font-size: clamp(1.5rem, 1.1rem + 1vw, 2rem); }
 .note input { text-align: center; }
@@ -136,8 +140,8 @@ textarea { resize: vertical; }
 .card li img { width: 3.5rem; height: 3.3rem; object-fit: contain; }
 .offline { display: flex; gap: 0.45rem; margin-bottom: 0.9rem; color: var(--paprika); font-weight: 560; }
 .offline svg { flex: none; }
-.card h3 { font-size: 1.1875rem; margin-bottom: 0.25rem; }
-.card footer { margin-top: 0.4rem; padding-top: 0.9rem; border-top: 1px solid var(--line); font-size: 0.875rem; color: var(--ink-soft); }
+.card li :is(h2, h3) { font-size: 1.1875rem; margin-bottom: 0.25rem; }
+.caveat { margin-bottom: 0.8rem; }
 .answer { display: grid; gap: 0.3rem; color: var(--ink-soft); }
 .answer p { display: flex; gap: 0.45rem; }
 .answer svg { flex: none; margin-top: 0.12em; }
@@ -149,6 +153,11 @@ textarea { resize: vertical; }
 .invite { display: grid; gap: 0.8rem; }
 .invite h2 { padding-top: 0.5rem; font-size: 1.5rem; }
 .invite-link { overflow-wrap: anywhere; font-size: 0.875rem; color: var(--ink-soft); }
+
+.seat { display: grid; grid-template-columns: 13rem 1fr; gap: 1.5rem; align-items: center; }
+.seat-side { display: grid; justify-items: start; gap: 0.7rem; }
+.seat .button { display: inline-flex; align-items: center; gap: 0.5rem; }
+.qr { width: 13rem; max-width: 100%; border-radius: var(--radius); background: oklch(0.985 0.008 88); fill: var(--ink); }
 
 /* Sheets of paper over the table */
 .sheet { width: min(38rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); border: 0; border-radius: var(--radius); padding: 0; background: var(--paper); color: var(--ink); box-shadow: 0 30px 70px -10px oklch(0.12 0.03 110 / 0.8); }
@@ -190,6 +199,7 @@ input[type="checkbox"] { width: 1.15rem; height: 1.15rem; }
 .bag-label mark { position: relative; margin-inline: 0.2em; background: none; color: inherit; font-weight: 600; white-space: nowrap; }
 .bag-label mark svg { position: absolute; inset: -0.18em -0.25em; width: calc(100% + 0.5em); height: calc(100% + 0.36em); overflow: visible; pointer-events: none; animation: ring 280ms var(--out) both; animation-delay: calc(180ms + var(--i) * 140ms); }
 .bag-label mark path { fill: none; stroke: var(--paprika); stroke-width: 2.5; stroke-linecap: round; }
+.reading-side:focus { outline: none; }
 .reading-side { display: grid; justify-items: start; gap: 1rem; }
 .barcode { display: grid; justify-items: start; gap: 0.5rem; width: 100%; padding-top: 1rem; border-top: 1px solid var(--line); }
 .barcode-row, .recipe-row { display: flex; align-items: center; gap: 0.75rem; width: 100%; }
@@ -214,7 +224,7 @@ form.card .button { justify-self: start; }
 .avoids { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .avoids legend { margin-bottom: 0.5rem; font-weight: 560; }
 .avoids input { position: absolute; opacity: 0; pointer-events: none; }
-.avoids span { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; border: 1px solid oklch(0.27 0.035 150 / 0.45); border-radius: 99px; padding: 0 1rem; background: oklch(0.975 0.013 88); cursor: pointer; transition: background 150ms; }
+.avoids span { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.75rem; border: 1px solid oklch(0.27 0.035 150 / 0.6); border-radius: 99px; padding: 0 1rem; background: oklch(0.975 0.013 88); cursor: pointer; transition: background 150ms; }
 .avoids span:hover { background: var(--paper-dim); }
 .avoids input:checked + span { background: var(--green); border-color: var(--green); color: var(--paper); }
 .avoids input:focus-visible + span { outline: 2px solid var(--green); outline-offset: 3px; }
@@ -232,7 +242,8 @@ form.card .button { justify-self: start; }
 .home-small { color: var(--ink-soft); font-size: 0.9375rem; }
 .home-piece { position: absolute; width: clamp(15rem, 27vw, 29rem); filter: drop-shadow(0 18px 16px oklch(0.15 0.03 110 / 0.55)); }
 .home-chicken { top: -5%; left: 1%; rotate: -14deg; width: clamp(14rem, 22vw, 24rem); }
-.home-salad { top: -9%; right: -3%; }
+.home-held { position: absolute; top: 3%; right: 1%; width: clamp(13rem, 22vw, 23rem); padding-bottom: 1.4rem; }
+.home-held img { width: 100%; filter: drop-shadow(0 18px 16px oklch(0.15 0.03 110 / 0.55)); }
 .home-tart { bottom: -14%; right: 3%; }
 .home-gravy { bottom: -13%; left: -4%; rotate: 12deg; }
 
@@ -244,6 +255,8 @@ form.card .button { justify-self: start; }
 
 @media (max-width: 62rem) {
   .linen { background-attachment: scroll; }
+  .home-held { top: -3.5rem; right: 3%; }
+  .home-held .tag { max-width: none; }
   .table-page { grid-template: auto auto auto / minmax(0, 1fr); }
   .setting { gap: 1.5rem; min-height: 0; }
   .to-card { display: inline-flex; }
@@ -264,7 +277,14 @@ form.card .button { justify-self: start; }
   .recipe-row { flex-wrap: wrap; gap: 0.25rem 0.75rem; }
   .reading { grid-template-columns: 1fr; }
   .bag { min-height: 15rem; padding: 1.5rem 1rem; }
-  .home-salad, .home-gravy { display: none; }
+  .reading-done .reading-side { order: -1; }
+  .reading:not(.reading-done) .reading-side { display: contents; }
+  .reading:not(.reading-done) .reading-side > p { order: -1; }
+  .reading-side > .button { position: sticky; bottom: 0.75rem; box-shadow: 0 0 0 0.5rem var(--paper); z-index: 1; width: 100%; text-align: center; }
+  .seat { grid-template-columns: 1fr; justify-items: center; }
+  .home { align-content: start; gap: 0; padding-top: 0.5rem; }
+  .home-held { position: relative; inset: auto; width: 11rem; margin-bottom: 1rem; }
+  .home-gravy { display: none; }
   .home-chicken { top: -9rem; left: -5rem; }
   .home-tart { bottom: -9rem; right: -5rem; }
 }
