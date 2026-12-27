@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** universal-3-6-pro (AssemblyAI speech to text)
 - **Started:** 2026-12-22T23:22:18Z
-- **Last updated:** 2026-12-26T21:58:43Z
+- **Last updated:** 2026-12-27T02:41:02Z
 
 ## Partner evidence
 
@@ -46,3 +46,6 @@ Ran the label search on 12 branded products, using the same rules as the app. It
 
 ### 2026-12-23 - ac9c1f0
 Tested voice against synthetic kitchen noise, up to as loud as the speaker. In 16 clips the swapped ingredient was always understood, but the new brand came out right in only 5 of the 8 that named one ("pico manzano" for Kikkoman panko). Now the products whose labels cooks have confirmed go to AssemblyAI as expected words, and the same clips give 8 of 8. So a label Firecrawl finds for one table helps the next cook be heard. Both products in the test were already confirmed ones, and the voices were synthetic (`convex/assemblyai.ts`).
+
+### 2026-12-27 - 075a3af
+Had the live app reviewed from seven sides: engineering, design, accessibility, food safety, a host, a skeptic and the rubric. The worst find: a guest who typed "gluten free" or "severe peanut allergy" got no match at all. Those phrases now come down to the food, longer ones like "raw eggs" check the whole family, and each food goes by more names. The food safety review wrote 390 cases to break the rules, and they now run with `npm test`. Warnings on product pages are kept whole when they run over several lines. With several swaps waiting in one dish, the note, the label it opens and Undo are always about the newest one. A phone that loses its signal says so at once, where it used to trust its last answer. Added a QR code so anyone can take a seat at the sample dinner. The breadcrumb figure didn't move: 44%. Convex features: realtime queries, mutations, connection state (`convex/lib/table.ts`, `convex/lib/reading.ts`, `convex/lib/foods.ts`, `convex/lib/webLabel.ts`, `convex/dishes.ts`, `src/lib/offline.ts`, `src/components/Invite.tsx`, `eval/cases.json`, `tests/cases.test.ts`).
