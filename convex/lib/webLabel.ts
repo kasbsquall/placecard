@@ -109,7 +109,7 @@ export function searchFor(product: string, replaced: string): string {
 }
 
 /** Words that make it another product with another label. Skipped unless the cook said them too. */
-const VARIANTS = ["free", "organic", "vegan", "keto", "unsalted", "unseasoned", "reduced", "whole"];
+const VARIANTS = ["free", "organic", "vegan", "keto", "unsalted", "unseasoned", "reduced", "whole", "creamy"];
 
 /** "Panko" could be any brand, so there's nothing to look up until the cook names one. */
 export const isSpecific = (product: string, replaced: string) =>

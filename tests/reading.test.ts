@@ -181,7 +181,7 @@ describe("labels found on the web", () => {
     const find = (product: string, title: string, url?: string) => labelFor(product, "breadcrumbs", [page(text, title, url)]);
     expect(labelFor("Harvest panko", "breadcrumbs", [page(text, "Kikko panko"), page(text)])?.title).toBe("Harvest Panko Bread Crumbs");
     expect(find("Harvest panko", "Panko", "https://www.harvestfoods.com/panko")).not.toBeNull();
-    for (const [product, title] of [["Harvest panko", "Best panko of 2026"], ["Progresso", "Progresso Chicken Noodle Soup"], ["Harvest panko", "Harvest Panko Chicken recipe"], ["Harvest panko", "Harvest Gluten-Free Panko"]]) expect(find(product, title)).toBeNull();
+    for (const [product, title] of [["Harvest panko", "Best panko of 2026"], ["Progresso", "Progresso Chicken Noodle Soup"], ["Harvest panko", "Harvest Panko Chicken recipe"], ["Harvest panko", "Harvest Gluten-Free Panko"], ["Harvest panko", "Harvest Creamy Panko"]]) expect(find(product, title)).toBeNull();
   });
   test("searches for the product, and adds the food only when its name doesn't say", () => {
     expect(searchFor("Swanson chicken broth", "vegetable broth")).toBe("swanson chicken broth");
