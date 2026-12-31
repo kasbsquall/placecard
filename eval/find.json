@@ -2,7 +2,7 @@
  {
   "ingredient": "breadcrumbs",
   "kept": false,
-  "ms": 3035,
+  "ms": 3918,
   "pages": 16,
   "clear": 4,
   "options": [
@@ -129,38 +129,10 @@
  {
   "ingredient": "parmesan",
   "kept": false,
-  "ms": 2439,
+  "ms": 2589,
   "pages": 16,
   "clear": 0,
   "options": [
-   {
-    "flagged": [
-     {
-      "hits": [
-       {
-        "avoid": "milk",
-        "quote": "Parmesan cheese"
-       },
-       {
-        "avoid": "milk",
-        "quote": "pasteurized organic milk"
-       },
-       {
-        "avoid": "milk",
-        "quote": "cheese cultures"
-       },
-       {
-        "avoid": "milk",
-        "quote": "Contains milk and its derivates"
-       }
-      ],
-      "name": "Maya"
-     }
-    ],
-    "name": "Simple Truth Organic Grated Parmesan Cheese",
-    "text": "Parmesan cheese (pasteurized organic milk, cheese cultures, salt, enzymes), powdered cellulose added to prevent caking.\nContains milk and its derivates. Free from sesame seeds and their derivates,wheat and their derivatives,crustaceans and their derivates,sulfur dioxide and sulfits,eggs and their derivates,fish and their derivates,soybean and its derivatives,tree nuts and their derivatives,corn and its derivates,peanuts and their derivates.",
-    "url": "https://foodisgood.com/product/simple-truth-organic-grated-parmesan-cheese"
-   },
    {
     "flagged": [
      {
@@ -190,8 +162,36 @@
      }
     ],
     "name": "Simple truth organic grated parmesan cheese",
-    "text": "Organic Parmesan Cheese (Pasteurized Organic Milk, Cheese Cultures, Salt, Enzymes), Powdered Cellulose (to Prevent Caking).\nContains Milk and its derivates.\nAllergen Info: Contains Milk and its derivates.\nActual product packaging and materials may contain additional and/or different ingredient,",
+    "text": "Organic Parmesan Cheese (Pasteurized Organic Milk, Cheese Cultures, Salt, Enzymes), Powdered Cellulose (to Prevent Caking).\nContains Milk and its derivates.\nAllergen Info: Contains Milk and its derivates.",
     "url": "https://kroger.com/p/simple-truth-organic-grated-parmesan-cheese/0001111078922?fulfillment=SHIP&searchType=default_search"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "milk",
+        "quote": "Parmesan cheese"
+       },
+       {
+        "avoid": "milk",
+        "quote": "pasteurized organic milk"
+       },
+       {
+        "avoid": "milk",
+        "quote": "cheese cultures"
+       },
+       {
+        "avoid": "milk",
+        "quote": "Contains milk and its derivates"
+       }
+      ],
+      "name": "Maya"
+     }
+    ],
+    "name": "Simple Truth Organic Grated Parmesan Cheese",
+    "text": "Parmesan cheese (pasteurized organic milk, cheese cultures, salt, enzymes), powdered cellulose added to prevent caking.\nContains milk and its derivates. Free from sesame seeds and their derivates,wheat and their derivatives,crustaceans and their derivates,sulfur dioxide and sulfits,eggs and their derivates,fish and their derivates,soybean and its derivatives,tree nuts and their derivatives,corn and its derivates,peanuts and their derivates.",
+    "url": "https://foodisgood.com/product/simple-truth-organic-grated-parmesan-cheese"
    },
    {
     "flagged": [
@@ -263,7 +263,7 @@
  {
   "ingredient": "croutons",
   "kept": false,
-  "ms": 3187,
+  "ms": 3567,
   "pages": 16,
   "clear": 0,
   "options": [
@@ -474,7 +474,7 @@
  {
   "ingredient": "egg-free Caesar dressing",
   "kept": false,
-  "ms": 2378,
+  "ms": 2868,
   "pages": 16,
   "clear": 0,
   "options": [
@@ -548,7 +548,7 @@
      }
     ],
     "name": "Amazon.com : Galeos Miso Caesar Dressing",
-    "text": "WATER, PURE SUNFLOWER OIL, CHOPPED GARLIC, MISO (WATER, SOYBEANS, RICE, SALT, KOJI STARTER), RICE VINEGAR (WATER, RICE), MUSTARD (DISTILLED VINEGAR, WATER, MUSTARD SEED, SEA SALT, TURMERIC, PAPRIKA, SPICES), SUGAR, LEMON JUICE (CONCENTRATED), CITRUS FIBER (CITRUS FIBER, GUAR GUM, XANTHAN GUM), ANCHOVIES (ANCHOVIES, SALT), DISTILLED WHITE VINEGAR, SEA SALT, FERMENTED SUGAR, CAPERS.\nAllergen Information Fish, Soy\nContains fish and soy.\nMade in a facility that also processes tree nuts.\nActual product packaging and materials may contain more and/or different information than that shown on our Web site.\nContains fish (anchovies) and soy.",
+    "text": "WATER, PURE SUNFLOWER OIL, CHOPPED GARLIC, MISO (WATER, SOYBEANS, RICE, SALT, KOJI STARTER), RICE VINEGAR (WATER, RICE), MUSTARD (DISTILLED VINEGAR, WATER, MUSTARD SEED, SEA SALT, TURMERIC, PAPRIKA, SPICES), SUGAR, LEMON JUICE (CONCENTRATED), CITRUS FIBER (CITRUS FIBER, GUAR GUM, XANTHAN GUM), ANCHOVIES (ANCHOVIES, SALT), DISTILLED WHITE VINEGAR, SEA SALT, FERMENTED SUGAR, CAPERS.\nAllergen Information Fish, Soy\nContains fish and soy.\nMade in a facility that also processes tree nuts.\nContains fish (anchovies) and soy.",
     "url": "https://amazon.com/Galeos-Miso-Caesar-Dressing-California/dp/B0DVF279JJ"
    },
    {
@@ -632,9 +632,9 @@
  {
   "ingredient": "tart shell",
   "kept": false,
-  "ms": 1979,
+  "ms": 1876,
   "pages": 16,
-  "clear": 2,
+  "clear": 1,
   "options": [
    {
     "flagged": [],
@@ -643,9 +643,59 @@
     "url": "https://delivery.publix.com/landing?postal_code=33060&product_id=165913&region_id=642353966&retailer_id=57"
    },
    {
-    "flagged": [],
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "milk",
+        "quote": "milk"
+       }
+      ],
+      "name": "Maya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "fish",
+        "quote": "fish"
+       }
+      ],
+      "name": "Theo"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "tree nuts",
+        "quote": "tree nuts"
+       }
+      ],
+      "name": "Priya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "wheat",
+        "quote": "pie shell"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "wheat"
+       }
+      ],
+      "name": "Sam"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "eggs",
+        "quote": "eggs"
+       }
+      ],
+      "name": "Jo"
+     }
+    ],
     "name": "Pie Shell Gluten Free 9 Inch 2 Count, 14.9 Ounce",
-    "text": "BROWN RICE FLOUR, PALM FRUIT SHORTENING, WATER, ORGANIC CANE SUGAR, TAPIOCA STARCH, POTATO STARCH, SEA SALT, ALUMINUM-FREE BAKING POWDER (SODIUM ACID PYROPHOSPHATE, SODIUM BICARBONATE, TAPIOCA STARCH, MONOCALCIUM PHOSPHATE), GUAR GUM\nActual product packaging and materials may contain more and/or different information than that shown on our Web site.",
+    "text": "BROWN RICE FLOUR, PALM FRUIT SHORTENING, WATER, ORGANIC CANE SUGAR, TAPIOCA STARCH, POTATO STARCH, SEA SALT, ALUMINUM-FREE BAKING POWDER (SODIUM ACID PYROPHOSPHATE, SODIUM BICARBONATE, TAPIOCA STARCH, MONOCALCIUM PHOSPHATE), GUAR GUM\nIn addition to using responsibly sourced palm fruit oil, our gluten free pie shell is allergy friendly and does not contain any of the top eight allergens (milk, eggs, wheat, shellfish, fish, peanuts, tree nuts, soy) or corn.",
     "url": "https://wholefoodsmarket.com/grocery/product/wholly-wholesome-pie-shell-gluten-free-9-inch-2-count-14-9-ounce-b00ftc35gu"
    }
   ]
@@ -653,14 +703,14 @@
  {
   "ingredient": "dark chocolate",
   "kept": false,
-  "ms": 5210,
+  "ms": 4444,
   "pages": 16,
   "clear": 1,
   "options": [
    {
     "flagged": [],
     "name": "Simple truth allergy friendly 72 cacao dark chocolate chunks",
-    "text": "Chocolate Liquor (Fair Trade Certified by Fair Trade USA, 72% Fair Trade Certified Ingredients), Cane Sugar, Cocoa Butter (Fair Trade Certified by Fair Trade USA, 72% Fair Trade Certified Ingredients).\nAllergen Info: Free from Sesame Seeds and their derivates,Wheat and Their Derivatives,Crustaceans and their derivates,Eggs and their derivates,Soybean and its Derivatives,Milk and its derivates,Tree Nuts and Their Derivatives,Peanuts and their derivates.\nActual product packaging and materials may contain additional and/or different ingredient,",
+    "text": "Chocolate Liquor (Fair Trade Certified by Fair Trade USA, 72% Fair Trade Certified Ingredients), Cane Sugar, Cocoa Butter (Fair Trade Certified by Fair Trade USA, 72% Fair Trade Certified Ingredients).\nAllergen Info: Free from Sesame Seeds and their derivates,Wheat and Their Derivatives,Crustaceans and their derivates,Eggs and their derivates,Soybean and its Derivatives,Milk and its derivates,Tree Nuts and Their Derivatives,Peanuts and their derivates.",
     "url": "https://kroger.com/p/simple-truth-allergy-friendly-72-cacao-dark-chocolate-chunks/0001111012149"
    },
    {
@@ -763,7 +813,7 @@
      }
     ],
     "name": "Theo Pure 70% Dark Chocolate: allergens, gluten-free",
-    "text": "Cocoa Beans+, Cane Sugar+, Cocoa Butter+. ORGANIC + FAIR TRADE\nMay contain nuts\nAllergens Ingredients Where to buySearch all products\nIt is made on equipment shared with milk, wheat and tree nuts, in a facility that handles peanuts, eggs and sesame.\nlabels change, and the Canadian and US versions can differ, so check the ingredient list and “may contain” warning on the\nThere are no nuts in its ingredients, but Theo warns it may contain nuts (see below).\nIt isn’t suitable for nut allergies or nut-free schools.\nMay contain“Made on equipment that also processes milk, wheat, & tree nuts and in a facility that handles peanuts, eggs, & sesame.”\nWhere it’s made“Made on equipment that also processes milk, wheat, & tree nuts and in a facility that handles peanuts, eggs, & sesame.”",
+    "text": "Cocoa Beans+, Cane Sugar+, Cocoa Butter+. ORGANIC + FAIR TRADE\nMay contain nuts\nAllergens Ingredients Where to buySearch all products\nIt is made on equipment shared with milk, wheat and tree nuts, in a facility that handles peanuts, eggs and sesame.\nlabels change, and the Canadian and US versions can differ, so check the ingredient list and “may contain” warning on the\nNo. There are no nuts in its ingredients, but Theo warns it may contain nuts (see below).\nIt isn’t suitable for nut allergies or nut-free schools.\nMay contain“Made on equipment that also processes milk, wheat, & tree nuts and in a facility that handles peanuts, eggs, & sesame.”\nWhere it’s made“Made on equipment that also processes milk, wheat, & tree nuts and in a facility that handles peanuts, eggs, & sesame.”",
     "url": "https://candyforkids.org/allergy-friendly/theo-pure-70-dark-chocolate"
    },
    {
@@ -863,20 +913,20 @@
  {
   "ingredient": "vegetable broth",
   "kept": false,
-  "ms": 2877,
+  "ms": 2491,
   "pages": 16,
   "clear": 4,
   "options": [
    {
     "flagged": [],
     "name": "Vegetable broth fat free simple truth organic 32 oz",
-    "text": "Water, organic vegetable puree (celery, carrot), organic vegetable juice concentrates (celery, onion, carrot), sea salt, organic tomato paste, yeast extract, organic caramelized sugar, organic turmeric (color), organic onion powder, natural flavor.\nAllergen Info: Free from Wheat and Their Derivatives,Sesame Seeds and their derivates,Crustaceans and their derivates,Eggs and their derivates,Fish and their derivates,Soybean and its Derivatives,Milk and its derivates,Tree Nuts and Their Derivatives,Peanuts and their derivates.\nActual product packaging and materials may contain additional and/or different ingredient,",
+    "text": "Water, organic vegetable puree (celery, carrot), organic vegetable juice concentrates (celery, onion, carrot), sea salt, organic tomato paste, yeast extract, organic caramelized sugar, organic turmeric (color), organic onion powder, natural flavor.\nAllergen Info: Free from Wheat and Their Derivatives,Sesame Seeds and their derivates,Crustaceans and their derivates,Eggs and their derivates,Fish and their derivates,Soybean and its Derivatives,Milk and its derivates,Tree Nuts and Their Derivatives,Peanuts and their derivates.",
     "url": "https://ralphs.com/p/vegetable-broth-fat-free-simple-truth-organic-32-oz/0001111004964"
    },
    {
     "flagged": [],
     "name": "Simple truth organic gluten free low sodium vegetable broth",
-    "text": "Organic Vegetable Broth (Water, Organic Vegetables [Organic Celery, Organic Carrot], Organic Vegetable Juice Concentrates [Celeriac, Onion, Carrot]), Organic Cane Sugar, Organic Tomato Paste, Sea Salt, Organic Dextrose, Organic Molasses, Yeast Extract, Organic Pear Juice Concentrate, Organic Turmeric, Organic Flavoring, Organic Onion Powder.\nContains Celery and its Derivatives. Free from Cereals and Their Derivatives.\nActual product packaging and materials may contain additional and/or different ingredient,",
+    "text": "Organic Vegetable Broth (Water, Organic Vegetables [Organic Celery, Organic Carrot], Organic Vegetable Juice Concentrates [Celeriac, Onion, Carrot]), Organic Cane Sugar, Organic Tomato Paste, Sea Salt, Organic Dextrose, Organic Molasses, Yeast Extract, Organic Pear Juice Concentrate, Organic Turmeric, Organic Flavoring, Organic Onion Powder.\nContains Celery and its Derivatives. Free from Cereals and Their Derivatives.",
     "url": "https://kingsoopers.com/p/simple-truth-organic-gluten-free-low-sodium-vegetable-broth/0001111008602?fulfillment=SHIP"
    },
    {
@@ -888,7 +938,7 @@
    {
     "flagged": [],
     "name": "Swanson vegetable broth",
-    "text": "Vegetable Broth (Water and Concentrated Juices of Carrot, Celery), Salt, Cane Sugar, Yeast Extract, Mirepoix (Carrot, Celery, Onion), Natural Flavoring, Cabbage, Onion Stock, Dehydrated Onions, Dehydrated Garlic, Parsley.\nContains Celery and its Derivatives. Free from Cereals and Their Derivatives.\nActual product packaging and materials may contain additional and/or different ingredient,",
+    "text": "Vegetable Broth (Water and Concentrated Juices of Carrot, Celery), Salt, Cane Sugar, Yeast Extract, Mirepoix (Carrot, Celery, Onion), Natural Flavoring, Cabbage, Onion Stock, Dehydrated Onions, Dehydrated Garlic, Parsley.\nContains Celery and its Derivatives. Free from Cereals and Their Derivatives.",
     "url": "https://kroger.com/p/swanson-vegetable-broth/0005100019879"
    },
    {
@@ -938,26 +988,10 @@
  {
   "ingredient": "wheat flour",
   "kept": false,
-  "ms": 6729,
+  "ms": 5035,
   "pages": 16,
   "clear": 0,
   "options": [
-   {
-    "flagged": [
-     {
-      "hits": [
-       {
-        "avoid": "wheat",
-        "quote": "To measure flour"
-       }
-      ],
-      "name": "Sam"
-     }
-    ],
-    "name": "All-Purpose Flour",
-    "text": "brown rice flour, potato starch, white rice flour, tapioca flour, xanthan gum\nPro Tip: To measure flour, we recommend spooning into a dry measuring cup and leveling or weighing with a scale (1/4 cup = 31 grams).\nProudly produced in a facility free from: peanuts, tree nuts, eggs, dairy, soy, wheat, gluten, fish, shellfish, and sesame.\nManufactured in a dedicated Top 8 (and top 14) Allergen Free facility free from peanuts, tree nuts, dairy, eggs, gluten, wheat, soy, fish, shellfish, and sesame.\nAllergy life is hard but my 4 year old was so excited everyone who attended her party ate and loved her cake. Thanks for making her birthday “normal” for the first time in her life.",
-    "url": "https://katessafeandsweet.com/product/all-purpose-flour"
-   },
    {
     "flagged": [
      {
@@ -995,6 +1029,98 @@
     "name": "Whole Wheat Flour (2270g)",
     "text": "Whole grain wheat. Manufactured in a facility that also uses tree nuts, soy, wheat, and milk.",
     "url": "https://juthour.com/collections/flour/products/whole-wheat-flour-2268g"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "sesame",
+        "quote": "and sesame"
+       },
+       {
+        "avoid": "sesame",
+        "quote": "and sesame"
+       },
+       {
+        "avoid": "milk",
+        "quote": "dairy"
+       },
+       {
+        "avoid": "milk",
+        "quote": "dairy"
+       }
+      ],
+      "name": "Maya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "fish",
+        "quote": "fish"
+       },
+       {
+        "avoid": "fish",
+        "quote": "fish"
+       }
+      ],
+      "name": "Theo"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "tree nuts",
+        "quote": "tree nuts"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "tree nuts"
+       }
+      ],
+      "name": "Priya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "wheat",
+        "quote": "To measure flour"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "wheat"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "gluten"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "gluten"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "wheat"
+       }
+      ],
+      "name": "Sam"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "eggs",
+        "quote": "eggs"
+       },
+       {
+        "avoid": "eggs",
+        "quote": "eggs"
+       }
+      ],
+      "name": "Jo"
+     }
+    ],
+    "name": "All-Purpose Flour",
+    "text": "brown rice flour, potato starch, white rice flour, tapioca flour, xanthan gum\nPro Tip: To measure flour, we recommend spooning into a dry measuring cup and leveling or weighing with a scale (1/4 cup = 31 grams).\nProudly produced in a facility free from: peanuts, tree nuts, eggs, dairy, soy, wheat, gluten, fish, shellfish, and sesame.\nManufactured in a dedicated Top 8 (and top 14) Allergen Free facility free from peanuts, tree nuts, dairy, eggs, gluten, wheat, soy, fish, shellfish, and sesame.\nAllergy life is hard but my 4 year old was so excited everyone who attended her party ate and loved her cake. Thanks for making her birthday “normal” for the first time in her life.",
+    "url": "https://katessafeandsweet.com/product/all-purpose-flour"
    },
    {
     "flagged": [

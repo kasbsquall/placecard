@@ -28,9 +28,20 @@ describe("questions asked out loud", () => {
     ["Can Maya and Leo have the gravy?", /for Maya.*for Leo: milk/], ["Will Maya be ok with the Caesar salad?", /for Maya: wheat/], ["Can Priya have the pie?", /Nobody called Priya/],
     ["Can Maya have the cookies?", /can't find “cookies”/], ["Can Leo have a green smoothie?", /can't find “green smoothie”/], ["Can Leo eat the dip?", /Nobody has read the peaches/], ["Are the brownies ok?", /Nothing is listed/],
     ["Can Maya eat the green beans?", /on hold/], ["What can Leo eat?", /gravy\. Not read yet: the peach dip and brownies\. On hold: the green beans/],
+    ["Is the gravy made with milk?", /milk, found/], ["Is milk in the gravy?", /milk, found/], ["Is the gravy free of milk?", /milk, found/], ["Can someone allergic to milk have the gravy?", /milk, found/], ["Is the gravy dairy free for Maya?", /for Maya: no.*milk, found/],
+    ["Can Maya have stuffing?", /^I can't find “stuffing” on this table\.$/], ["Is stuffing safe for Maya?", /^I can't find “stuffing”/], ["Would Maya be ok with the brownies?", /Nothing is listed/], ["Can Maya have the pumpkin pie?", /^I can't find “pumpkin” on this table\.$/], ["Is the pie safe for Priya?", /Nobody called Priya/],
+    ["Can Maya have the pie and the salad?", /Pie, for Maya.*Caesar salad, for Maya: wheat/], ["Can Leo have the gravy and the brownies?", /Gravy, for Leo: milk.*Brownies: can't answer/], ["Does the pie have apples?", /apples, found/],
   ])("%s", (question, answer) => expect(answerTo(table, question)).toMatch(answer));
 
   test.each(["Is Maya here yet?", "Can you pass the salt?", "I swapped the butter, can Leo still have the gravy?", "Can you note that I swapped the butter in the gravy?"])("doesn't answer: %s", (words) => expect(answerTo(table, words)).toBeNull());
+  test("two guests with one name are both answered for", () => {
+    const twins = { ...table, guests: [...table.guests.filter((g) => g.name === "Leo"), { ...table.guests[4], name: "Leo" }] } as Table;
+    expect(answerTo(twins, "Can Leo have the peanut pie?")).toMatch(/no milk.*peanuts, found/);
+  });
+  test("egg stays a food when a dish has it in its name", () => {
+    const more = { ...table, dishes: [...table.dishes, { ...dish("Egg salad", [["filling", "eggs"]]) }] } as unknown as Table;
+    expect(answerTo(more, "Does the salad have egg?")).toMatch(/Garden salad: no egg.*Caesar salad: eggs, found/);
+  });
   test("never calls anything safe", () => {
     for (const d of dishes) for (const g of guests) expect(answerTo(table, `Is the ${d.name} safe for ${g.name}?`)).not.toMatch(/(?<!promise it's )safe/);
   });
@@ -40,6 +51,7 @@ describe("changes said out loud", () => {
   test.each([
     ["I swapped in ghee for the butter", ["Gravy1"], "ghee"], ["We were out of butter so I used ghee", ["Gravy1"], "ghee"], ["I swapped the butter for flour, can Maya still have it?", ["Gravy1"], "flour"],
     ["We're out of dressing, I grabbed ranch", ["Caesar salad1"], null], ["I swapped the butter, had to get another brand", ["Gravy1"], null],
+    ["Could you note that I swapped the butter for flour in the gravy?", ["Gravy1"], "flour in the gravy"], ["I didn't have panko so I swapped the croutons for rice cakes", ["Caesar salad0"], "rice cakes"],
   ])("%s", (words, ids, product) => expect(parseSwap(words, ingredients)).toMatchObject({ ids, product }));
   test.each(["Don't swap the butter", "I didn't change the dressing", "Should I swap the butter?", "I never swapped the croutons", "If we ran out of butter I'd cry", "We almost ran out of butter", "Can I swap the butter?"])("nothing happened: %s", (words) => expect(parseSwap(words, ingredients)).toBeNull());
 });

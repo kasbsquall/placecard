@@ -141,6 +141,7 @@ describe("what a page says it leaves out", () => {
     ["free of artificial colors, milk", "milk"], ["free from egg whites", "eggs"], ["Free from gluten, contains fish", "fish"], ["not free from milk protein", "milk"],
     ["Rice, salt. We cannot guarantee our products are free from peanuts.", "peanuts"], ["Rice, salt. Not all varieties are free from milk.", "milk"], ["Warning: none of our baked goods are free from eggs.", "eggs"],
     ["Not produced in a facility free from tree nuts.", "tree nuts"], ["Free from gluten, milk and soy are used in this kitchen", "milk"], ["Rice flour, chocolate chips\nfree from soy, milk, salt.", "milk"], ["Free from wheat, eggs*, milk* *may contain traces", "milk"],
+    ["We try to ensure our products are free from peanuts.", "peanuts"], ["We cannot promise that chips by Acme Inc. are free from peanuts.", "peanuts"],
   ])("anything past the claim still counts: %s", (text, food) => expect(findIn(text, food).length).toBeGreaterThan(0));
 });
 
@@ -176,6 +177,9 @@ describe("a warning anywhere on the page", () => {
     ["Our chips are made in facilities that also process peanuts and milk.", "peanuts"], ["Heads up: we use shared production lines with wheat.", "wheat"], ["Runs on the same production line as our peanut bars.", "peanuts"],
     ["Packaged in a plant that also handles sesame.", "sesame"], ["Baked in a bakery that also uses eggs.", "eggs"], ["This product may have come into contact with peanuts.", "peanuts"], ["Not suitable for people with a milk allergy.", "milk"],
     ["We cannot guarantee that our products are free from tree nuts.", "tree nuts"], ["Contains: Milk, Soy.", "soy"], ["May contain:\n\n- Milk\n\n- Peanuts", "peanuts"], ["May contain mustard.", "mustard"], ["Could have trace amounts of milk.", "milk"],
+    ["Allergens milk and soy, free from artificial flavors.", "milk"], ["Contains no MSG, allergens: wheat, soy.", "wheat"], ["Packed alongside peanuts.", "peanuts"], ["Made with no preservatives, allergy advice milk.", "milk"], ["Free from gluten, made alongside wheat products.", "wheat"], ["Contains no nuts, packed next to peanuts.", "peanuts"],
+    ["Made without dairy in a home where milk is present.", "milk"], ["Free of nuts, however peanuts are handled on site.", "peanuts"], ["Made in a facility that also processes:\n\n- Peanuts", "peanuts"], ["Potential allergens:\n\nMilk", "milk"], ["Does not contain milk ingredients, may have trace milk.", "milk"],
+    ["We cannot guarantee that anything from Acme Inc. is free from peanuts.", "peanuts"], ["We try to ensure all our products are free from peanuts.", "peanuts"], ["This product may contain:\n\n- Peanuts", "peanuts"], ["May contain:\n\n- Mustard\n\n- Milk", "milk"],
   ])("%s", (warning, food) => expect(findIn(wholePage(`${far}${warning}\n`)!, food).length).toBeGreaterThan(0));
   test.each([
     "Behold the country's most allergy-friendly panko breadcrumbs ever.", "This product does not contain any ingredients derived from wheat, soy, eggs, milk, tree nuts, or peanuts.", "Our Dedicated Bakehouse is free from top allergens including wheat, dairy, tree nuts.",
@@ -190,6 +194,7 @@ describe("a warning anywhere on the page", () => {
   });
   test.each([
     ["the last line looks unfinished", "# Bar\n\nIngredients: Rice Flour, Cane Sugar, Organic Whole\nMilk Powder\n\nNutrition Facts\n"],
+    ["it lists one ingredient a line", "# Bar\n\nIngredients: Rice Flour, Cane Sugar, Palm Oil\n\nNatural Flavor\n\nWhey Powder\n\nNutrition Facts\n"],
     ["two flavors share a page", "# Crisps\n\nIngredients: Rice Flour, Palm Oil, Salt.\n\nCheddar\n\nIngredients: Rice Flour, Cheddar Cheese, Salt.\n"],
   ])("suggests nothing when %s", (_, page) => expect(wholePage(page)).toBeNull());
   test.each([["butter", "Peanut Butter Creamy"], ["butter", "Butter Chicken Sauce"], ["breadcrumbs", "Panko Crusted Shrimp"]])("%s isn't %s", (kind, title) => expect(isAbout(kind, { title, url: "https://a.example/p" })).toBe(false));
@@ -200,7 +205,11 @@ describe("opening a pack", () => {
   test("another label expires the answers and waits for the cook to compare it", async () => {
     const { t, k, dish } = await sample();
     await t.run((ctx) => ctx.db.insert("products", pack("wheat flour, whey, salt", "0071072013618")));
-    expect(await t.mutation(api.dishes.openPack, { hostKey: k.hostKey, code: "0071072013618" })).toMatchObject({ kind: "swapped" });
+    const which = await t.mutation(api.dishes.openPack, { hostKey: k.hostKey, code: "0071072013618" });
+    if (which.kind !== "which") throw new Error(which.kind);
+    expect(which).toMatchObject({ likely: true, ingredientIds: [(await dish()).ingredients[0].id] });
+    expect((await dish()).onHold).toBe(false);
+    await t.mutation(api.dishes.openPack, { hostKey: k.hostKey, code: "0071072013618", ingredientIds: which.ingredientIds });
     const beans = await dish();
     expect(beans.onHold).toBe(true);
     expect(beans.answers.every((a) => a.expired)).toBe(true);
@@ -208,6 +217,16 @@ describe("opening a pack", () => {
     // Scanned twice, it's still one swap.
     await t.mutation(api.dishes.openPack, { hostKey: k.hostKey, code: "0071072013618" });
     expect((await dish()).ingredients[0].swaps).toBe(1);
+  });
+  test("a pack used in two dishes puts both on hold", async () => {
+    const { t, k } = await sample();
+    await t.run((ctx) => ctx.db.insert("products", pack("olives, peanut oil", "0071072013618", "House olive oil")));
+    const which = await t.mutation(api.dishes.openPack, { hostKey: k.hostKey, code: "0071072013618" });
+    if (which.kind !== "which") throw new Error(which.kind);
+    expect(which.ingredientIds).toHaveLength(2);
+    await t.mutation(api.dishes.openPack, { hostKey: k.hostKey, code: "0071072013618", ingredientIds: which.ingredientIds });
+    const table = (await t.query(api.dinners.table, { hostKey: k.hostKey }))!;
+    expect(table.dishes.filter((d) => d.onHold).map((d) => d.name)).toEqual(["Roast chicken", "Green beans"]);
   });
   test("the same label changes nothing", async () => {
     const { t, k, dish } = await sample();

@@ -20,7 +20,7 @@ const WARNING = new RegExp(`^(?:contains\\b(?!:?\\s*(?:\\d|less|one or more))|ma
 /** "Contains 2% or less of: ..." starts like a warning, but it's the end of the list. */
 const SMALL_PRINT = /^contains:?\s*(?:\d+\s*%|less|one or more)/i;
 /** A title such as "Allergen information:", with the foods on the next line. */
-const WARNING_TITLE = /^(?:contains|may contain|warnings?|allerg\w*(?:\s+(?:info(?:rmation)?|statement|warning|advice))?)\s*:?$/i;
+const WARNING_TITLE = /^(?:contains|may contain|warnings?|(?:potential |possible |food |known )?allerg\w*(?:\s+(?:info(?:rmation)?|statement|warning|advice))?)\s*:?$/i;
 const STOP = /^(?:nutrition|serving|calories|about \d+ servings|amount|directions|description|related|foods related|fast answers|prep(?:aration)?\b|reviews)/i;
 /** A second list with its own name, still part of the same product. */
 const PART = /^(?:topping|filling|crust|sauce|coating|frosting|icing|glaze|seasoning|dressing|dough|base)\b.{0,20}$/i;
@@ -66,8 +66,9 @@ export function labelOn(markdown: string): string | null {
       next += 1;
     }
     // A short line naming a food right under an unfinished list is most likely the rest of it.
-    const under = lines[next] ?? "";
-    if (!/[.!)]$/.test(list) && !WARNING.test(under) && !STOP.test(under) && !HEADING.test(under) && namesFood(under)) return null;
+    const below = lines.slice(next, next + 4);
+    const end = below.findIndex((l) => WARNING.test(l) || STOP.test(l) || HEADING.test(l));
+    if (!/[.!)]$/.test(list) && below.slice(0, end === -1 ? 4 : end).some(namesFood)) return null;
     if (!isWhole(list) || isGlued(list) || FOLDED.test(`${list} ${lines[next] ?? ""}`)) continue;
 
     const warnings = new Set(lines.slice(Math.max(0, i - BEFORE), i).filter((l) => WARNING.test(l) && namesFood(l)));
@@ -96,12 +97,23 @@ export function labelOn(markdown: string): string | null {
 }
 
 const PLACE = "(?:equipment|machinery|facilit(?:y|ies)|(?:production |processing )?lines?|plants?|factor(?:y|ies)|baker(?:y|ies)|kitchens?)";
-const SHARED = new RegExp(`\\b(?:trace(?:s| amounts?)|cross.?conta\\w+|contact with|not suitable for|guarantee|allerg(?:y|ies|ic|ens?)(?![- ]friendly)|(?:shared|same) (?:\\w+ )?${PLACE}|${PLACE} (?:that|which|shared|with|where|also|uses?)|also (?:process|handle|make|use|pack|run)\\w*|${MADE} (?:in|on) (?:a |an |the )?${PLACE})\\b`, "i");
+const SHARED = new RegExp(`\\b(?:traces?|alongside|next to|(?:is|are) (?:present|handled)|ensure|strive|cross.?conta\\w+|contact with|not suitable for|guarantee|allerg(?:y|ies|ic|ens?)(?![- ]friendly)|(?:shared|same) (?:\\w+ )?${PLACE}|${PLACE} (?:that|which|shared|with|where|also|uses?)|also (?:process|handle|make|use|pack|run)\\w*|${MADE} (?:in|on) (?:a |an |the )?${PLACE})\\b`, "i");
 /** These name what they warn about, whatever food it is: "May contain mustard." */
 const NAMES_IT = /\bmay (?:also )?contain\b|^contains\b/i;
 /** "Does not contain wheat, soy or eggs" in the shop's own words. It's no warning, unless the same sentence hedges. */
 const ABSENT = /\b(?:(?:does|do) ?(?:not|n't) contain|contains? no|made (?:without|with no)|free (?:from|of))\b/i;
 const HEDGED = new RegExp(`\\b(?:may|might|could|can|cannot|but|however|except|although|though|unless|traces?|contact|guarantee|promise|ensure|certif\\w+|none|never|uses?|used|also|not (?!contain)|(?!don|doesn)\\w+n't|contains?(?! no| any)(?<!(?:not|n't) contain)|with (?!no\\b)|${PLACE})\\b`, "i");
+/** After the denial, only foods and the few words that hold such a list together. Anything else could be the start of a warning. */
+const LISTED = /\b(?:and|or|any|no|of|the|as|such|like|from|including|includes?|ingredients?|foods?|derived|derivat(?:es?|ives?)|products?|top|major|main|common|big|eight|nine|\d+|allergens?|gluten|wheat|cereals?|milk|dairy|casein|lactose|eggs?|fish|shell ?fish|crustaceans?|molluscs?|(?:tree ?)?nuts?|peanuts?|soy(?:a|beans?)?|sesame|seeds?|corn|mustard|celery|sulfites?|artificial|flavou?rs?|colou?rs?|preservatives|gmos?)\b/gi;
+const FOOD = /\b(?:gluten|wheat|milk|dairy|eggs?|fish|shell ?fish|nuts?|peanuts?|soy|sesame)\b/i;
+const isAbsent = (said: string) => {
+  const claim = ABSENT.exec(said);
+  if (!claim || HEDGED.test(said.replace(/\u2019/g, "'"))) return false;
+  const after = said.slice(claim.index + claim[0].length);
+  const end = after.search(/\(/) === -1 ? after.search(/\)|\s[-\u2013\u2014]\s/) : -1;
+  const [list, tail] = end === -1 ? [after, ""] : [after.slice(0, end), after.slice(end)];
+  return !FOOD.test(said.slice(0, claim.index)) && !/\ballergens?\s*:/i.test(list) && !/\p{L}/u.test(list.replace(LISTED, " ")) && !SHARED.test(tail) && !/\b(?:made|packed|present|handled)\b(?! (?:with )?no)/i.test(tail);
+};
 const ONE_LIST = /\bingredients?\s*:\s*(.+)$/i;
 
 /**
@@ -120,17 +132,18 @@ export function wholePage(markdown: string): string | null {
 
   const more = new Set<string>();
   for (const [i, line] of lines.entries()) {
-    if (WARNING_TITLE.test(line)) {
+    if (WARNING_TITLE.test(line) || (/:$/.test(line) && (/\bcontains?\s*:$/i.test(line) || SHARED.test(line)))) {
       const under = lines.slice(i + 1, i + 12);
-      const end = under.findIndex((l) => !namesFood(l));
+      // Under "May contain:" any short line counts, since mustard isn't one of the nine.
+      const end = under.findIndex((l) => (/contains?\s*:?$/i.test(line) ? l.length > 30 || STOP.test(l) || HEADING.test(l) : !namesFood(l)));
       const foods = under.slice(0, end === -1 ? under.length : end);
       if (foods.length > 0) more.add(`${line.replace(/\s*:$/, "")}: ${foods.join(", ")}`);
       continue;
     }
-    for (const said of line.split(/(?<=[.!?]["\u201d]?)\s+/)) {
+    for (const said of line.split(/(?<=[.!?]["\u201d]?)(?<!\b(?:Inc|Co|Ltd|Corp|Dr|Mr|Mrs|St|No|approx)\.)\s+/i)) {
       // "Packaging may contain additional information" isn't about food.
       if (/\bmay contain (?:more|additional)\b/i.test(said) && !MAJOR.some((food) => findIn(said, food).length > 0)) continue;
-      if (ABSENT.test(said) && !HEDGED.test(said.replace(/\u2019/g, "'"))) continue;
+      if (isAbsent(said)) continue;
       if (said.length <= 400 && (NAMES_IT.test(said) || (SHARED.test(said) && MAJOR.some((food) => findIn(said, food).length > 0)))) more.add(said);
     }
   }

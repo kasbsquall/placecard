@@ -41,9 +41,9 @@ Short on time? Read `convex/lib/answers.ts`, `convex/finds.ts` and `convex/lib/r
 | A swap can change the answer | The second pack names a new major allergen in 3,013 of 6,806 ordered pairs of breadcrumbs, 83 real US labels (`tests/labels.test.ts`) |
 | The guest's card knows at once | 25 swaps on the live site, from Lima: the guest's own connection said "expired" after 213 ms at the median, 230 ms at worst (`eval/speed.mjs`) |
 | A closed phone knows too | Real Chrome with the card closed showed the warning 4 to 5 seconds after the swap. Three of those are ours: an open card gets the chance to say it first (`convex/phones.ts`) |
-| It finds what the table can use | 8 ingredients of the sample dinner, 5 guests, 2 to 7 seconds each: 32 labels read, 11 name nothing for anyone, on 4 of the 8. We read those 11 ourselves. For the other four it says each one names something (`eval/find.mjs`, `eval/find.json`) |
+| It finds what the table can use | 8 ingredients of the sample dinner, 5 guests, 2 to 7 seconds each: 32 labels read, 10 name nothing for anyone, on 4 of the 8. We read those 10 ourselves. For the other four it says each one names something (`eval/find.mjs`, `eval/find.json`) |
 | The rules read labels | 746 of the 766 allergens listed for 696 real products, from the ingredient list alone. Plain names find 620 (`tests/labels.test.ts`) |
-| The rules were attacked | 775 cases written by a reviewer that hadn't seen them, then 166 more this week against the new code. One typo still gets through ("penuts") and 15 of 137 lookalikes are flagged to be careful. 297 tests in all (`npm test`) |
+| The rules were attacked | 775 cases written by a reviewer that hadn't seen them, then 245 more this week against the new code. One typo still gets through ("penuts") and 15 of 137 lookalikes are flagged to be careful. 333 tests in all (`npm test`) |
 | Anyone can use it | axe finds no violation on 20 screens at 320, 390, 768 and 1440 px |
 
 ## One swap, three partners
@@ -81,5 +81,5 @@ Knowing the breadcrumbs name sesame leaves you with a problem at 6 p.m. Now the 
 ### 2026-12-31 - 781e043: we read all of its suggestions
 One chocolate looked clear, but its page warned further up: "Made on equipment that also processes milk, wheat, & tree nuts". Now warnings are read from the whole page, even a neighbor's, because flagging too much is the safe mistake. Pages that say "Free from sesame seeds and their derivatives" stopped flagging sesame. Articles, bulk cases and most shops abroad are left out (`convex/lib/webLabel.ts`, `convex/lib/reading.ts`, `eval/find.json`).
 
-### 2026-12-31 - five more reviewers, 166 new cases
-The worst find this time: "We cannot guarantee our products are free from peanuts" was read as free from peanuts. "Can Maya have the salad?" answered for one of two salads. The cook's screen said Maya had seen news that only the preview beside the table had shown. All fixed, and each one is now a test. The stricter reading took our own count of products to suggest from 12 to 11. Also new: scan a pack as you open it (`convex/lib/reading.ts`, `src/lib/ask.ts`, `tests/ask.test.ts`, `src/components/ScanPack.tsx`).
+### 2026-12-31 - five more reviewers, 245 new cases
+The worst find this time: "We cannot guarantee our products are free from peanuts" was read as free from peanuts. "Can Maya have the salad?" answered for one of two salads. The cook's screen said Maya had seen news that only the preview beside the table had shown. All fixed, and each one is now a test. The stricter reading took our own count of products to suggest from 12 to 10. A spoken question now gets "no match" only when every word of it was understood. Also new: scan a pack as you open it (`convex/lib/reading.ts`, `src/lib/ask.ts`, `tests/ask.test.ts`, `src/components/ScanPack.tsx`).

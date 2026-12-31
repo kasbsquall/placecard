@@ -1,5 +1,5 @@
-import { MAJOR } from "../../convex/lib/foods";
-import { answerFor, findIn } from "../../convex/lib/reading";
+import { ALIASES, MAJOR } from "../../convex/lib/foods";
+import { answerFor } from "../../convex/lib/reading";
 import { parseSwap } from "../../convex/lib/swapSentence";
 import { byFood } from "./quotes";
 import { clearFor, list } from "./talk";
@@ -8,49 +8,60 @@ import type { Dish, Guest, Table } from "./types";
 const plain = (s: string) => ` ${s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
 const QUESTION = /^\W*(?:can|could|may|is|are|what|which|does|do|will|would|who)\b/i;
 const ABOUT_FOOD = /\b(?:have|eat|try|taste|ok|okay|safe|fine|good|flagged|allerg\w+|avoid)\b/i;
-/** Words after a dish that don't make it another dish: "the Caesar tonight". */
-const AFTER = "(?=(?:for|with|or|and|if|now|tonight|today|too|still|ok|okay|safe|fine|good|have|has|contain|contains|at|on|then|right|please)? )";
 /** People who aren't one guest: "everyone", "they", "a child with a nut allergy". */
 const ANYBODY = /^(?:a|an|the|this|that|these|those|my|our|any\w*|every\w*|all|some\w*|no|nobody|guests?|people|kids?|they|he|she|it|we|i|you|there)\b/;
+/** Words that don't change what is being asked. Any other word has to be a dish, a guest or a food, or the answer says it wasn't understood. */
+const PLAIN_TALK = new Set(`a about ah all allergen allergic allergies allergy also am an and any anybody anyone anything are as at avoid be been bit but by can cannot can't child contain contains could did didn dish do does doesn don eat eating even everybody everyone everything
+  fine flagged food for free from get give good got guest guests had has have having he her here hey him his how i if in into include includes is isn it its just know kid kids let like list listed made make me mean might my no nobody not now of off ok okay on one or our out people person please
+  problem right s safe say served she should so some somebody someone something still sure t taste tell than thank thanks that the their them then there these they thing think this those to today tonight too trouble try uh um us use used was we well were what when whether which who why will with without won work would yes you your`.split(/\s+/));
+/** Asks about the dinner as a whole, not about a dish. */
+const WHOLE = /\b(?:what|which|everything|anything|all)\b/i;
 
 const longestFirst = <T extends { name: string }>(all: T[]) => all.toSorted((a, b) => b.name.length - a.name.length);
 
-/** Everyone named in full, taking the longest name first so "Ana Maria" isn't also heard as "Ana". */
+/** Everyone named in full, taking the longest name first so "Ana Maria" isn't also heard as "Ana". Two Leos are both answered for. */
 function namedIn<T extends { name: string }>(all: T[], said: string): { found: T[]; rest: string } {
   let rest = said;
-  const found = longestFirst(all).filter((one) => {
+  const names = new Set<string>();
+  for (const one of longestFirst(all)) {
     const name = plain(one.name);
-    if (!name.trim() || !rest.includes(name)) return false;
+    if (!name.trim() || !rest.includes(name)) continue;
+    names.add(name);
     rest = rest.replaceAll(name, "  ");
-    return true;
-  });
-  return { found, rest };
+  }
+  return { found: all.filter((one) => names.has(plain(one.name))), rest };
 }
 
 /** Every dish a sentence could mean. "The salad" is all the salads, so none of them is left out of the answer. */
 function dishesIn(table: Table, said: string): { found: Dish[]; rest: string } {
   const named = namedIn(table.dishes, said);
-  if (named.found.length > 0) return named;
-  const found = table.dishes.filter((d) => {
-    const words = plain(d.name).trim().split(" ");
-    return words.some((w, i) => w.length > 2 && (i === words.length - 1 ? said.includes(` ${w} `) : new RegExp(` ${w} ${AFTER}`, "u").test(`${said} `)));
-  });
-  const words = found.flatMap((d) => plain(d.name).trim().split(" "));
-  return { found, rest: words.reduce((t, w) => t.replaceAll(` ${w} `, " "), said) };
+  let rest = named.rest;
+  const others = table.dishes.filter((d) => !named.found.includes(d)).map((d) => ({ d, words: plain(d.name).trim().split(" ") }));
+  // The last word says what it is. An earlier one counts only on its own: "the Caesar", but not "a green smoothie".
+  const found = others.filter(({ words }) => words.some((w, i) => {
+    if (w.length < 3 || PLAIN_TALK.has(w) || !said.includes(` ${w} `) || !rest.includes(` ${w} `)) return false;
+    const next = rest.split(` ${w} `)[1].trim().split(" ")[0];
+    return i === words.length - 1 || !next || PLAIN_TALK.has(next);
+  }));
+  for (const w of new Set(found.flatMap(({ words }) => words.filter((x) => x.length > 2)))) if (found.some(({ words }) => words.at(-1) === w || !said.includes(` ${words.at(-1)} `))) rest = rest.replaceAll(` ${w} `, " ");
+  return { found: [...named.found, ...found.map(({ d }) => d)], rest };
 }
 
-/** The foods asked about: "have milk", "any wheat in", "nut free", "with a sesame allergy". */
-function foodsIn(rest: string): string[] {
-  const t = rest.replace(/\s+/g, " ").trim();
-  const phrase = [/\b(\p{L}+(?: \p{L}+)?) free\b/u, /\bwith (?:an? )?(.+?) allerg/u, /\bthere (?:any )?(.+?) in\b/u, /\b(?:have|has|contain|contains|include) (?:any |some )?(.+)$/u]
-    .map((r) => r.exec(t)?.[1]).find(Boolean);
-  if (!phrase) return [];
-  return phrase.replace(/\b(?:the|is|are|it|in|any|a|an|on|at|this|that)\b/g, " ").split(/ (?:and|or) /).flatMap((part) => {
-    const word = part.replace(/\s+/g, " ").trim();
-    if (!word) return [];
-    const major = MAJOR.filter((food) => findIn(word, food).length > 0 && food.includes(word.replace(/s$/, "")));
-    return major.length > 0 ? major : [word];
-  });
+/** What's left once dishes, guests and small talk are gone: foods we know by name, and words we can't place. */
+function leftIn(rest: string): { foods: string[]; unknown: string[] } {
+  const phrases = rest.replace(/ tree nuts? /g, " tree_nuts ").trim().split(/\s+/).reduce<string[][]>((all, w) => {
+    if (!w || PLAIN_TALK.has(w)) all.push([]);
+    else all.at(-1)!.push(w.replace("_", " "));
+    return all;
+  }, [[]]).filter((p) => p.length > 0);
+  const foods: string[] = [];
+  const unknown: string[] = [];
+  for (const phrase of phrases) {
+    const words = phrase.map((word) => ({ word, majors: ALIASES[word] ?? MAJOR.filter((m) => m === word || m === `${word}s` || m.split(" ").at(-1) === `${word}s`) }));
+    if (words.every(({ majors }) => majors.length > 0)) foods.push(...words.flatMap(({ majors }) => majors));
+    else unknown.push(phrase.join(" "));
+  }
+  return { foods: [...new Set(foods)], unknown };
 }
 
 const held = (dish: Dish) => `${dish.name}: on hold. The ${dish.lastSwap?.from ?? "label"} changed and nobody has read the new label.`;
@@ -107,15 +118,24 @@ export function answerTo(table: Table, sentence: string): string | null {
     return `Nobody called ${list(strangers.map((w) => w.replace(/(?<!\p{L})\p{L}/gu, (c) => c.toUpperCase())))} is at this table.`;
   }
 
+  const { foods, unknown } = leftIn(guests.rest);
+  // "Is it safe for Priya?", when nobody here is called that.
+  const absent = unknown.find((w) => asked.includes(` for ${w} `));
+  if (absent && guests.found.length === 0 && dishes.found.length > 0) return `Nobody called ${absent[0].toUpperCase()}${absent.slice(1)} is at this table.`;
+  const missing = unknown.map((w) => `I can't find “${w}” on this table.`);
   if (guests.found.length > 0) {
-    if (dishes.found.length > 0) return dishes.found.flatMap((d) => (d.onHold ? [held(d)] : guests.found.map((g) => forGuest(d, g)))).join(" ");
+    if (dishes.found.length > 0) {
+      // With a word we didn't get, only what was found is worth saying. "No match" could be about something else.
+      const sure = (d: Dish, g: Guest) => missing.length === 0 || d.answers.find((a) => a.guestId === g.id)?.status !== "not_found";
+      return [...missing, ...dishes.found.flatMap((d) => (d.onHold ? [held(d)] : [...guests.found.filter((g) => sure(d, g)).map((g) => forGuest(d, g)), ...(foods.length > 0 && missing.length === 0 ? [forFoods(d, foods)] : [])]))].join(" ");
+    }
     if (!ABOUT_FOOD.test(sentence)) return null;
-    const missing = / (?:have|eat|try|taste) (?:the|a|an|some|any|my|our) (.+?) $/.exec(asked)?.[1] ?? /^ (?:the|a|an|my|our) (.+?) (?:ok|okay|safe|fine|good) /.exec(asked)?.[1];
-    if (missing) return `I can't find “${missing}” on this table.`;
-    return guests.found.map((g) => wholeDinner(table, g)).join(" ");
+    if (missing.length > 0) return missing.join(" ");
+    return WHOLE.test(sentence) ? guests.found.map((g) => wholeDinner(table, g)).join(" ") : null;
   }
-  const foods = foodsIn(dishes.rest);
-  if (dishes.found.length > 0) return dishes.found.map((d) => (foods.length > 0 ? forFoods(d, foods) : forTable(d, table.guests))).join(" ");
+  // With no guest named, a word we can't place is most likely a food: look for it on the labels.
+  const wanted = [...foods, ...unknown];
+  if (dishes.found.length > 0) return dishes.found.map((d) => (wanted.length > 0 ? forFoods(d, wanted) : forTable(d, table.guests))).join(" ");
   return null;
 }
 

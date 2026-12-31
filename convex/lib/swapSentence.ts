@@ -2,7 +2,9 @@
 
 const VERBS = /\b(?:swap(?:ped)?|chang(?:e|ed)|replac(?:e|ed)|switch(?:ed)?|substitut(?:e|ed)|(?:ran|were|was|are|am|we're|i'm) out of)\b/i;
 /** Talk about a change that hasn't happened: "don't swap", "should I swap", "we almost ran out". */
-const NOT_YET = /\b(?:not|never|don't|didn't|haven't|won't|can't|shouldn't|should|shall|if|unless|almost|nearly|could|would|might|want to|wanna|going to|(?:can|may) (?:i|we)|did (?:i|we|you))\b[^,.;?!]*$/i;
+const NOT_YET = /\b(?:not|never|don't|didn't|haven't|won't|can't|shouldn't|should|shall|if|unless|almost|nearly|could|would|might|want to|wanna|going to|(?:can|may) (?:i|we)|did (?:i|we|you))\b/i;
+/** Only the words right before the change count: "I didn't have panko, so I swapped" did happen. */
+const notYet = (before: string) => NOT_YET.test(before.split(/[,.;?!]|\b(?:so|that|because|but|and|then)\b/i).at(-1) ?? "");
 /** The new one first: "swapped in ghee for the butter", "substituted margarine for the butter". */
 const NEW_FIRST = /\b(?:(?:swapped|put) in|substitut(?:e|ed))\s+(?:an?\s+|the\s+|some\s+|my\s+)?(.+?)\s+for\s+(.+)$/i;
 /** "I used panko instead of the breadcrumbs" names them the other way round. */
@@ -24,9 +26,9 @@ export type Swap<Id> = { ids: Id[]; product: string | null; sure: boolean };
 export function parseSwap<Id>(sentence: string, ingredients: { id: Id; name: string }[]): Swap<Id> | null {
   const said = sentence.replace(/\u2019/g, "'");
   const instead = INSTEAD.exec(said);
-  if (instead) return NOT_YET.test(said.slice(0, instead.index)) ? null : match(firstPart(instead[2]), instead[1], ingredients);
+  if (instead) return notYet(said.slice(0, instead.index)) ? null : match(firstPart(instead[2]), instead[1], ingredients);
   const newFirst = NEW_FIRST.exec(said);
-  if (newFirst && !NOT_YET.test(said.slice(0, newFirst.index))) {
+  if (newFirst && !notYet(said.slice(0, newFirst.index))) {
     const [now, old] = [newFirst[1], firstPart(newFirst[2])];
     const [usual, turned] = [match(old, now, ingredients), match(now, old, ingredients)];
     // Both are on the table, so the cook says which one left.
@@ -34,7 +36,7 @@ export function parseSwap<Id>(sentence: string, ingredients: { id: Id; name: str
     return usual.ids.length > 0 ? usual : turned;
   }
   const verb = VERBS.exec(said);
-  if (!verb || NOT_YET.test(said.slice(0, verb.index))) return null;
+  if (!verb || notYet(said.slice(0, verb.index))) return null;
   const rest = firstPart(said.slice(verb.index + verb[0].length));
   const split = NEW_PRODUCT.exec(rest);
   return match(split ? rest.slice(0, split.index) : rest, split ? split[1] : null, ingredients);
