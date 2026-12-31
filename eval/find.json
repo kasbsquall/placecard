@@ -1,0 +1,1071 @@
+[
+ {
+  "ingredient": "breadcrumbs",
+  "kept": false,
+  "ms": 3913,
+  "pages": 16,
+  "clear": 4,
+  "options": [
+   {
+    "flagged": [],
+    "name": "Original panko breadcrumbs",
+    "text": "RICE FLOUR, XANTHAN GUM, SALT, LEAVENING (SODIUM BICARBONATE, GLUCONOLACTONE), CANE SUGAR, YEAST, ASCORBIC ACID (ADDED AS A DOUGH CONDITIONER).",
+    "url": "https://iansfoods.com/product/original-panko-breadcrumbs"
+   },
+   {
+    "flagged": [],
+    "name": "Aleia's Italian Bread Crumbs",
+    "text": "white rice flour, brown rice flour (rice, rice bran), tapioca flour, turbinado sugar, Non-GMO canola oil, potato flour, garlic powder, sea salt, yeast, golden flaxseed meal, guar gum, herbs and spices\nContains: All our products are FREE FROM GLUTEN, WHEAT, DAIRY, CASEIN, TREE NUTS, PEANUTS, SOY, SESAME, FISH, SHELLFISH, BHA, BHT, MSG, PRESERVATIVES.",
+    "url": "https://aleias.com/product/aleias-7-oz-gluten-free-italian-bread-crumbs-6-7-oz"
+   },
+   {
+    "flagged": [],
+    "name": "Ian's Italian Gluten Free Bread Crumbs",
+    "text": "Rice Flour, Xanthan Gum, Garlic Powder, Salt, Onion Powder, Leavening (Sodium Bicarbonate, Gluconolactone), Canola Oil (Adds a Trivial Amount of Fat), Sugar, Yeast, Spices, Ascorbic Acid.\nProcessed in a facility that manufactures products containing soy",
+    "url": "https://shipt.com/shop/products/89df8229-6781-8d7d-3858-1dcced96335f"
+   },
+   {
+    "flagged": [],
+    "name": "Italian style panko breadcrumbs",
+    "text": "RICE FLOUR, XANTHAN GUM, GARLIC POWDER, SALT, ONION POWDER, LEAVENING (SODIUM BICARBONATE, GLUCONOLACTONE), CANOLA OIL, CANE SUGAR, YEAST, SPICES, ASCORBIC ACID (ADDED AS A DOUGH CONDITIONER).",
+    "url": "https://iansfoods.com/product/italian-style-panko-breadcrumbs"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "eggs",
+        "quote": "egg whites"
+       },
+       {
+        "avoid": "eggs",
+        "quote": "eggs"
+       },
+       {
+        "avoid": "eggs",
+        "quote": "Egg"
+       }
+      ],
+      "name": "Jo"
+     }
+    ],
+    "name": "Aleia's Seed-Oil Free Italian Bread Crumbs",
+    "text": "white rice flour, tapioca flour, brown rice flour (rice, rice bran), turbinado sugar, avocado oil, potato flour, garlic powder, sea salt, egg whites, yeast, eggs, guar gum, herbs and spices\nContains: Egg",
+    "url": "https://aleias.com/product/aleias-avo-italian-bread-crumbs-case-6-6-5oz"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "eggs",
+        "quote": "egg whites"
+       },
+       {
+        "avoid": "eggs",
+        "quote": "eggs"
+       },
+       {
+        "avoid": "eggs",
+        "quote": "Egg"
+       }
+      ],
+      "name": "Jo"
+     }
+    ],
+    "name": "Aleia's Real Panko Original",
+    "text": "white rice flour, tapioca flour, brown rice flour (rice, rice bran), turbinado sugar, Non-GMO canola oil, potato flour, sea salt, egg whites, yeast, eggs, guar gum\nContains: Egg",
+    "url": "https://aleias.com/product/aleias-7-oz-gluten-free-panko-bread-crumbs-6-7-oz"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "sesame",
+        "quote": "sesame"
+       }
+      ],
+      "name": "Maya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "tree nuts",
+        "quote": "tree nuts"
+       }
+      ],
+      "name": "Priya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "eggs",
+        "quote": "and eggs"
+       }
+      ],
+      "name": "Jo"
+     }
+    ],
+    "name": "Gluten Free Breadcrumbs 430g",
+    "text": "Brown Rice Flour, Potato Starch, Tapioca Starch, Extra Virgin Olive Oil, Buckwheat Flour, Golden Flaxseed, Psyllium Husk, Yeast, Himalayan Pink Rock Salt, Baking Powder, Apple Cider Vinegar\nProcessed in a facility that also handles peanuts, tree nuts, sesame, and eggs.",
+    "url": "https://littlefarms.com/gluten-free-breadcrumbs-430g-606484"
+   }
+  ]
+ },
+ {
+  "ingredient": "parmesan",
+  "kept": false,
+  "ms": 1699,
+  "pages": 16,
+  "clear": 0,
+  "options": [
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "milk",
+        "quote": "Organic Parmesan Cheese"
+       },
+       {
+        "avoid": "milk",
+        "quote": "Pasteurized Organic Milk"
+       },
+       {
+        "avoid": "milk",
+        "quote": "Cheese Cultures"
+       },
+       {
+        "avoid": "milk",
+        "quote": "Contains Milk and its derivates"
+       }
+      ],
+      "name": "Maya"
+     }
+    ],
+    "name": "Simple truth organic grated parmesan cheese",
+    "text": "Organic Parmesan Cheese (Pasteurized Organic Milk, Cheese Cultures, Salt, Enzymes), Powdered Cellulose (to Prevent Caking).\nContains Milk and its derivates.",
+    "url": "https://kroger.com/p/simple-truth-organic-grated-parmesan-cheese/0001111078922?fulfillment=SHIP&searchType=default_search"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "milk",
+        "quote": "Parmesan cheese"
+       },
+       {
+        "avoid": "milk",
+        "quote": "pasteurized organic milk"
+       },
+       {
+        "avoid": "milk",
+        "quote": "cheese cultures"
+       },
+       {
+        "avoid": "milk",
+        "quote": "Contains milk and its derivates"
+       }
+      ],
+      "name": "Maya"
+     }
+    ],
+    "name": "Simple Truth Organic Grated Parmesan Cheese",
+    "text": "Parmesan cheese (pasteurized organic milk, cheese cultures, salt, enzymes), powdered cellulose added to prevent caking.\nContains milk and its derivates. Free from sesame seeds and their derivates,wheat and their derivatives,crustaceans and their derivates,sulfur dioxide and sulfits,eggs and their derivates,fish and their derivates,soybean and its derivatives,tree nuts and their derivatives,corn and its derivates,peanuts and their derivates.",
+    "url": "https://foodisgood.com/product/simple-truth-organic-grated-parmesan-cheese"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "sesame",
+        "quote": "Made in a facility that processes tree nuts and sesame"
+       },
+       {
+        "avoid": "sesame",
+        "quote": "Sesame"
+       },
+       {
+        "avoid": "milk",
+        "quote": "Parmesan Cheese"
+       },
+       {
+        "avoid": "milk",
+        "quote": "pasteurized milk"
+       },
+       {
+        "avoid": "milk",
+        "quote": "cheese cultures"
+       },
+       {
+        "avoid": "milk",
+        "quote": "Milk"
+       },
+       {
+        "avoid": "milk",
+        "quote": "Milk"
+       }
+      ],
+      "name": "Maya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "tree nuts",
+        "quote": "Made in a facility that processes tree nuts and sesame"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "Tree nuts"
+       }
+      ],
+      "name": "Priya"
+     }
+    ],
+    "name": "Faire Joyfull Bakery Original Parmesan Thin Crisps 2.2oz",
+    "text": "Active ingredients: Parmesan Cheese (pasteurized milk, cheese cultures, salt, enzymes)\nCONTAINS: Milk\nMade in a facility that processes tree nuts and sesame.\nAllergens: Milk\nSesame\nTree nuts\nMade in: United States",
+    "url": "https://faire.com/en-gb/product/p_m6cgzpvk8n"
+   }
+  ]
+ },
+ {
+  "ingredient": "croutons",
+  "kept": false,
+  "ms": 3185,
+  "pages": 16,
+  "clear": 0,
+  "options": [
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "eggs",
+        "quote": "egg whites"
+       },
+       {
+        "avoid": "eggs",
+        "quote": "eggs"
+       },
+       {
+        "avoid": "eggs",
+        "quote": "Egg"
+       }
+      ],
+      "name": "Jo"
+     }
+    ],
+    "name": "Aleia's Seasoned Croutons",
+    "text": "white rice flour, tapioca flour, brown rice flour (rice, rice bran), Non-GMO canola oil, turbinado sugar, potato flour, egg whites, sea salt, yeast, eggs, guar gum, herbs and spices\nContains: Egg",
+    "url": "https://aleias.com/product/aleias-gluten-free-seasoned-croutons-6-5-5oz"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "eggs",
+        "quote": "Egg Whites"
+       },
+       {
+        "avoid": "eggs",
+        "quote": "Eggs"
+       },
+       {
+        "avoid": "eggs",
+        "quote": "egg"
+       }
+      ],
+      "name": "Jo"
+     }
+    ],
+    "name": "Aleia's Gluten Free Seasoned Croutons",
+    "text": "White Rice Flour, Tapioca Flour, Brown Rice Flour (Rice, Rice Bran) Non-GMO Canola Oil, Turbinado Sugar, Potato Flour, Egg Whites, Sea Salt, Yeast, Eggs, Guar Gum, Herbs And Spices.\nWarnings\nContains: egg",
+    "url": "https://giantfood.com/groceries/product/aleias-gluten-free-seasoned-croutons-5-5-oz-bag/336102"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "wheat",
+        "quote": "Flour Blend"
+       }
+      ],
+      "name": "Sam"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "eggs",
+        "quote": "Egg Whites"
+       }
+      ],
+      "name": "Jo"
+     }
+    ],
+    "name": "Ian's Gluten Free Italian Style Croutons",
+    "text": "Flour Blend (Brown Rice Flour, Tapioca Starch, Potato Starch, Modified Tapioca Starch), Rice Milk (Water, Brown Rice, Safflower and/or Sunflower and/or Non-GMO Canola Oil, Tricalcium Phosphate, Sea Salt, Vitamin A Palmitate, Vitamin D2, Vitamin B12), Water, Non-GMO Canola Oil, Egg Whites, Cane Sugar, Xanthan Gum, Salt, Yeast, Leavening (Sodium Acid Pyrophosphate, Baking Soda, Monocalcium Phosphate), Italian Seasoning, Garlic, Pepper, Ascorbic Acid.",
+    "url": "https://hy-vee.com/aisles-online/p/2232779/ians-gluten-free-italian-style-croutons"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "sesame",
+        "quote": "sesame seeds"
+       },
+       {
+        "avoid": "sesame",
+        "quote": "Sesame Seeds and its derivatives"
+       },
+       {
+        "avoid": "sesame",
+        "quote": "Sesame Seeds and its derivatives"
+       },
+       {
+        "avoid": "milk",
+        "quote": "milk and soy"
+       },
+       {
+        "avoid": "milk",
+        "quote": "Milk and its derivatives"
+       },
+       {
+        "avoid": "milk",
+        "quote": "Milk and its derivatives"
+       }
+      ],
+      "name": "Maya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "tree nuts",
+        "quote": "Possible traces of nuts"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "Tree nuts (Nuts) and its derivatives"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "Tree nuts (Nuts) and its derivatives"
+       }
+      ],
+      "name": "Priya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "wheat",
+        "quote": "WHEAT FLOUR"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "WHEAT GLUTEN"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "roasted malted BARLEY flour"
+       }
+      ],
+      "name": "Sam"
+     }
+    ],
+    "name": "Vivien Paille Natural croutons 500g",
+    "text": "WHEAT FLOUR, sunflower oil, WHEAT GLUTEN,roasted malted BARLEY flour, salt, yeast. Possible traces of nuts, sesame seeds, milk and soy.\nContains: Sesame Seeds and its derivatives, Milk and its derivatives, Soybean and its derivatives, Tree nuts (Nuts) and its derivatives\nMay contain: Sesame Seeds and its derivatives, Milk and its derivatives, Soybean and its derivatives, Tree nuts (Nuts) and its derivatives",
+    "url": "https://finefoods.fi/en/product/vivien-paille/vivien-paille-natural-croutons-500g"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "sesame",
+        "quote": "Sesame"
+       }
+      ],
+      "name": "Maya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "tree nuts",
+        "quote": "No Nuts or Seed Flours"
+       }
+      ],
+      "name": "Priya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "wheat",
+        "quote": "These croutons are seasoned with Organic Olive Oil"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "No Nuts or Seed Flours"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "Fruit Flours and Coconut"
+       }
+      ],
+      "name": "Sam"
+     }
+    ],
+    "name": "Aunt Sourdough Inspired AIR FRIED Croutons",
+    "text": "Millet Flour, Sorghum Flour, Tapioca Flour, Psyllium Husk, Water, Olive Oil, Pink Salt, Active Dry Yeast, Organic Raw Cane Sugar, Baking Soda.\nThese croutons are seasoned with Organic Olive Oil, Organic Pink Himalayan Salt, Organic Black Pepper, and airfried again to crisp up the texture. Once purchased, it is recommend heating them again to get the desired crispiness. Great addition to salads, a warm delicious soup or even as a snack!\nFREE FROM Gluten, Dairy, Soy, Eggs, Corn, Rice, Sesame, Shellfish, No Nuts or Seed Flours, Lentils, Legumes, Potato, Other Nightshades, Oats, Fruit Flours and Coconut. TOP 20 ALLERGENS FREE!!",
+    "url": "https://auntjannys.com/store/p/sourdough-inspired-croutons"
+   }
+  ]
+ },
+ {
+  "ingredient": "egg-free Caesar dressing",
+  "kept": false,
+  "ms": 2765,
+  "pages": 16,
+  "clear": 0,
+  "options": [
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "fish",
+        "quote": "Worcestershire sauce"
+       }
+      ],
+      "name": "Theo"
+     }
+    ],
+    "name": "Vegan Caesar Dressing",
+    "text": "Avocado oil, Lemon juice, Water, Worcestershire sauce (apple cider vinegar, molasses, tamari (water, soybeans, salt), water, cane sugar, salt, tamarind, ginger, lemon juice concentrate, garlic powder, onion powder, xanthan gum (less than 1%), shiitake mushroom powder, allspice, red pepper, orange extract, cloves, lemon extract, natural smoke flavor), Garlic, Dijon mustard (distilled white vinegar, filtered water, mustard seed, sea salt, ginger, turmeric), Sea salt, Black pepper.\nContains: Soy",
+    "url": "https://drenchitclean.com/products/dressings-vegan-caesar"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "fish",
+        "quote": "Organic Worcestershire Sauce"
+       }
+      ],
+      "name": "Theo"
+     }
+    ],
+    "name": "Follow Organic Vegan Caesar Salad Dressing",
+    "text": "Water, Organic Expeller-Pressed Canola Oil, Organic Worcestershire Sauce [Organic Apple Cider Vinegar, Water, Organic\nMolasses, Organic Gluten-Free Tamari Soy Sauce (Water, Organic Soybeans, Salt, Organic Alcohol), Organic Agave Syrup,\nOrganic Onion, Organic Tamarind Paste, Sea Salt, Organic Garlic, Organic Cayenne Pepper], Organic Vegenaise® Spread (Organic\nExpeller-Pressed Canola Oil, Water, Organic Brown Rice Syrup, Organic Apple Cider Vinegar, Sea Salt, Organic Soymilk Powder\n(Organic Soybeans), Organic Lemon Juice Concentrate, Organic Mustard Flour), Organic White Vinegar, Organic Garlic, Contains\nless than 2% of: Sea Salt,Organic Lemon Juice Concentrate, Organic Black Pepper, Organic Dijon Mustard (Organic Apple Cider\nVinegar, Water, Organic Mustard Seed, Salt, Organic Spices), Xanthan Gum.",
+    "url": "https://followyourheart.com/vegan-foods/dairy-free-salad-dressings/dairy-free-organic-caesar-dressing?bvstate=pg:2/ct:r"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "fish",
+        "quote": "ANCHOVIES"
+       },
+       {
+        "avoid": "fish",
+        "quote": "ANCHOVIES"
+       },
+       {
+        "avoid": "fish",
+        "quote": "Allergen Information Fish"
+       }
+      ],
+      "name": "Theo"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "tree nuts",
+        "quote": "Made in a facility that also processes tree nuts"
+       }
+      ],
+      "name": "Priya"
+     }
+    ],
+    "name": "Amazon.com : Galeos Miso Caesar Dressing",
+    "text": "WATER, PURE SUNFLOWER OIL, CHOPPED GARLIC, MISO (WATER, SOYBEANS, RICE, SALT, KOJI STARTER), RICE VINEGAR (WATER, RICE), MUSTARD (DISTILLED VINEGAR, WATER, MUSTARD SEED, SEA SALT, TURMERIC, PAPRIKA, SPICES), SUGAR, LEMON JUICE (CONCENTRATED), CITRUS FIBER (CITRUS FIBER, GUAR GUM, XANTHAN GUM), ANCHOVIES (ANCHOVIES, SALT), DISTILLED WHITE VINEGAR, SEA SALT, FERMENTED SUGAR, CAPERS.\nAllergen Information Fish, Soy\nMade in a facility that also processes tree nuts.",
+    "url": "https://amazon.com/Galeos-Miso-Caesar-Dressing-California/dp/B0DVF279JJ"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "sesame",
+        "quote": "sesame"
+       },
+       {
+        "avoid": "milk",
+        "quote": "Whey†††"
+       },
+       {
+        "avoid": "milk",
+        "quote": "Cultured Cream†††"
+       },
+       {
+        "avoid": "milk",
+        "quote": "milk"
+       },
+       {
+        "avoid": "milk",
+        "quote": "milk"
+       }
+      ],
+      "name": "Maya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "fish",
+        "quote": "Anchovies†††"
+       },
+       {
+        "avoid": "fish",
+        "quote": "anchovies"
+       },
+       {
+        "avoid": "fish",
+        "quote": "fish"
+       }
+      ],
+      "name": "Theo"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "tree nuts",
+        "quote": "tree nuts and wheat"
+       }
+      ],
+      "name": "Priya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "wheat",
+        "quote": "tree nuts and wheat"
+       }
+      ],
+      "name": "Sam"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "eggs",
+        "quote": "eggs"
+       }
+      ],
+      "name": "Jo"
+     }
+    ],
+    "name": "Walden Farms Caesar Dressing",
+    "text": "Water, White Distilled Vinegar, Erythritol, Corn Fiber, Salt, Microcrystalline Cellulose, Xanthan Gum, Titanium Dioxide (Color), Garlic Puree, White Vinegar†, Onion Puree, Propylene Glycol Alginate, Yeast, Lemon Juice Concentrate††, Sodium Citrate, Yeast Extract, Mustard Seed, Spices, Whey†††, Anchovies†††, Gluten Free Tamari Sauce† (Water, Soybeans†, Salt), Natural Flavors, Gellan Gum, Turmeric, Sugar††, Dried Onion†, Dried Garlic†, Spices†, Cultured Cream†††. †organic. ††adds a Trivial Amount of Sugar. †††adds a Trivial Amount of Fat and Cholesterol.\nWarnings\nContains: milk, soy, anchovies. Produced in a facility that also processes: eggs, fish, milk, peanuts, sesame, soy, tree nuts and wheat.",
+    "url": "https://shop.sprouts.com/landing?postal_code=74361&product_id=71318&retailer_id=279"
+   }
+  ]
+ },
+ {
+  "ingredient": "tart shell",
+  "kept": false,
+  "ms": 1927,
+  "pages": 16,
+  "clear": 2,
+  "options": [
+   {
+    "flagged": [],
+    "name": "Wholly 9\" Pie Shells, Gluten Free",
+    "text": "Brown Rice Flour, Organic Palm Fruit Shortening, Water, Organic Cane Sugar, Potato Starch, Tapioca Starch, Sea Salt, Aluminum-Free Baking Powder (Baking Soda, Cream of Tartar, Organic White Rice Flour), Guar Gum.\nWarnings",
+    "url": "https://delivery.publix.com/landing?postal_code=33060&product_id=165913&region_id=642353966&retailer_id=57"
+   },
+   {
+    "flagged": [],
+    "name": "Pie Shell Gluten Free 9 Inch 2 Count, 14.9 Ounce",
+    "text": "BROWN RICE FLOUR, PALM FRUIT SHORTENING, WATER, ORGANIC CANE SUGAR, TAPIOCA STARCH, POTATO STARCH, SEA SALT, ALUMINUM-FREE BAKING POWDER (SODIUM ACID PYROPHOSPHATE, SODIUM BICARBONATE, TAPIOCA STARCH, MONOCALCIUM PHOSPHATE), GUAR GUM",
+    "url": "https://wholefoodsmarket.com/grocery/product/wholly-wholesome-pie-shell-gluten-free-9-inch-2-count-14-9-ounce-b00ftc35gu"
+   }
+  ]
+ },
+ {
+  "ingredient": "dark chocolate",
+  "kept": false,
+  "ms": 4733,
+  "pages": 16,
+  "clear": 1,
+  "options": [
+   {
+    "flagged": [],
+    "name": "Simple truth allergy friendly 72 cacao dark chocolate chunks",
+    "text": "Chocolate Liquor (Fair Trade Certified by Fair Trade USA, 72% Fair Trade Certified Ingredients), Cane Sugar, Cocoa Butter (Fair Trade Certified by Fair Trade USA, 72% Fair Trade Certified Ingredients).\nAllergen Info: Free from Sesame Seeds and their derivates,Wheat and Their Derivatives,Crustaceans and their derivates,Eggs and their derivates,Soybean and its Derivatives,Milk and its derivates,Tree Nuts and Their Derivatives,Peanuts and their derivates.",
+    "url": "https://kroger.com/p/simple-truth-allergy-friendly-72-cacao-dark-chocolate-chunks/0001111012149"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "tree nuts",
+        "quote": "Tree Nuts"
+       }
+      ],
+      "name": "Priya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "eggs",
+        "quote": "and Egg"
+       }
+      ],
+      "name": "Jo"
+     }
+    ],
+    "name": "Forté Traditional Dark Chocolate Bar Classic Dark",
+    "text": "Cocoa mass, sugar, cocoa butter, soy lecithin (emulsifier), natural vanilla\nCONTAINS: Soy. Made in a Facility that also Processes: Tree Nuts, Peanuts, and Egg",
+    "url": "https://fortechocolate.com/product/forte-traditional-classic-dark-bar"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "sesame",
+        "quote": "eggs and sesame"
+       },
+       {
+        "avoid": "sesame",
+        "quote": "& sesame"
+       },
+       {
+        "avoid": "sesame",
+        "quote": "& sesame"
+       },
+       {
+        "avoid": "milk",
+        "quote": "It is made on equipment shared with milk"
+       },
+       {
+        "avoid": "milk",
+        "quote": "May contain“Made on equipment that also processes milk"
+       },
+       {
+        "avoid": "milk",
+        "quote": "Where it’s made“Made on equipment that also processes milk"
+       }
+      ],
+      "name": "Maya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "tree nuts",
+        "quote": "May contain nuts"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "wheat and tree nuts"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "There are no nuts in its ingredients"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "but Theo warns it may contain nuts (see below)"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "& tree nuts and in a facility that handles peanuts"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "& tree nuts and in a facility that handles peanuts"
+       }
+      ],
+      "name": "Priya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "wheat",
+        "quote": "wheat and tree nuts"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "wheat"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "wheat"
+       }
+      ],
+      "name": "Sam"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "eggs",
+        "quote": "eggs and sesame"
+       },
+       {
+        "avoid": "eggs",
+        "quote": "eggs"
+       },
+       {
+        "avoid": "eggs",
+        "quote": "eggs"
+       }
+      ],
+      "name": "Jo"
+     }
+    ],
+    "name": "Theo Pure 70% Dark Chocolate: allergens, gluten-free",
+    "text": "Cocoa Beans+, Cane Sugar+, Cocoa Butter+. ORGANIC + FAIR TRADE\nMay contain nuts\nAllergens Ingredients Where to buySearch all products\nIt is made on equipment shared with milk, wheat and tree nuts, in a facility that handles peanuts, eggs and sesame.\nThere are no nuts in its ingredients, but Theo warns it may contain nuts (see below).\nMay contain“Made on equipment that also processes milk, wheat, & tree nuts and in a facility that handles peanuts, eggs, & sesame.”\nWhere it’s made“Made on equipment that also processes milk, wheat, & tree nuts and in a facility that handles peanuts, eggs, & sesame.”",
+    "url": "https://candyforkids.org/allergy-friendly/theo-pure-70-dark-chocolate"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "milk",
+        "quote": "Contains Milk"
+       },
+       {
+        "avoid": "milk",
+        "quote": "Milk"
+       }
+      ],
+      "name": "Maya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "fish",
+        "quote": "Fish"
+       }
+      ],
+      "name": "Theo"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "tree nuts",
+        "quote": "Tree Nuts"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "Almond"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "Brazil Nut"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "Cashew"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "Filbert (Hazelnut)"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "Macadamia Nut"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "Pecan"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "Pine Nut"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "Pistachio"
+       },
+       {
+        "avoid": "tree nuts",
+        "quote": "Walnut"
+       }
+      ],
+      "name": "Priya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "wheat",
+        "quote": "Walnut) and Wheat"
+       }
+      ],
+      "name": "Sam"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "eggs",
+        "quote": "Egg"
+       }
+      ],
+      "name": "Jo"
+     }
+    ],
+    "name": "Sugar Free Dark Chocolate Drops",
+    "text": "Sugar Free Dark Chocolate Drops (maltitol, chocolate liquor (processed with alkali), cocoa butter, sorbitan tristearate and soy lecithin (emulsifiers), vanilla). Contains Milk, Soy. Processed on equipment that also processes: Crustacean Shellfish, Egg, Fish, Milk, Peanut, Soy, Tree Nuts (Almond, Brazil Nut, Cashew, Coconut, Filbert (Hazelnut), Macadamia Nut, Pecan, Pine Nut, Pistachio, Walnut) and Wheat.",
+    "url": "https://oakhillbulkfoods.com/sugar-free-dark-chocolate-drops"
+   }
+  ]
+ },
+ {
+  "ingredient": "vegetable broth",
+  "kept": false,
+  "ms": 2614,
+  "pages": 16,
+  "clear": 4,
+  "options": [
+   {
+    "flagged": [],
+    "name": "Simple truth organic gluten free fat free vegetable broth",
+    "text": "Water, organic vegetable puree (celery, carrot), organic vegetable juice concentrates (celery, onion, carrot), sea salt, organic tomato paste, yeast extract, organic caramelized sugar, organic turmeric (color), organic onion powder, natural flavor.\nAllergen Info: Free from Wheat and Their Derivatives,Sesame Seeds and their derivates,Crustaceans and their derivates,Eggs and their derivates,Fish and their derivates,Soybean and its Derivatives,Milk and its derivates,Tree Nuts and Their Derivatives,Peanuts and their derivates.",
+    "url": "https://qfc.com/p/simple-truth-organic-gluten-free-fat-free-vegetable-broth/0001111004964"
+   },
+   {
+    "flagged": [],
+    "name": "Simple truth organic gluten free low sodium vegetable broth",
+    "text": "Organic Vegetable Broth (Water, Organic Vegetables [Organic Celery, Organic Carrot], Organic Vegetable Juice Concentrates [Celeriac, Onion, Carrot]), Organic Cane Sugar, Organic Tomato Paste, Sea Salt, Organic Dextrose, Organic Molasses, Yeast Extract, Organic Pear Juice Concentrate, Organic Turmeric, Organic Flavoring, Organic Onion Powder.\nContains Celery and its Derivatives. Free from Cereals and Their Derivatives.",
+    "url": "https://qfc.com/p/simple-truth-organic-gluten-free-low-sodium-vegetable-broth/0001111008602"
+   },
+   {
+    "flagged": [],
+    "name": "Pacific Foods Organic Vegetable Broth Plant Based",
+    "text": "Water, organic carrot juice concentrate, sea salt, organic celery juice concentrate, organic garlic, organic leek juice concentrate, organic onion juice concentrate, organic tomato paste, organic mushroom juice concentrate, organic spices, organic apple cider vinegar.\nAllergens: Free from crustaceans and their derivates,sesame seeds and their derivates,wheat and their derivatives,eggs and their derivates,fish and their derivates,soybean and its derivatives,milk and its derivates,tree nuts and their derivatives,peanuts and their derivates.",
+    "url": "https://foodisgood.com/product/pacific-foodsorganicvegetable-broth-plant-based"
+   },
+   {
+    "flagged": [],
+    "name": "Swanson vegetable broth",
+    "text": "Vegetable Broth (Water and Concentrated Juices of Carrot, Celery), Salt, Cane Sugar, Yeast Extract, Mirepoix (Carrot, Celery, Onion), Natural Flavoring, Cabbage, Onion Stock, Dehydrated Onions, Dehydrated Garlic, Parsley.\nContains Celery and its Derivatives. Free from Cereals and Their Derivatives.",
+    "url": "https://kroger.com/p/swanson-vegetable-broth/0005100019879"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "sesame",
+        "quote": "Sesame"
+       },
+       {
+        "avoid": "sesame",
+        "quote": "Soy • Sesame • Sulfites"
+       },
+       {
+        "avoid": "milk",
+        "quote": "Wheat • Tree nuts • Peanuts • Milk • Mustard"
+       }
+      ],
+      "name": "Maya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "tree nuts",
+        "quote": "Wheat • Tree nuts • Peanuts • Milk • Mustard"
+       }
+      ],
+      "name": "Priya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "wheat",
+        "quote": "Wheat • Tree nuts • Peanuts • Milk • Mustard"
+       }
+      ],
+      "name": "Sam"
+     }
+    ],
+    "name": "Vegetable broth for fondue Simplement Kosy",
+    "text": "Onions • Water • Concentrated vegetable juice (carrot, celery, onion, tomato, cabbage) • Sugars (brown sugar, maple syrup, sugar, concentrated grape must, maltodextrin) • Wine vinegar • Salt • White vinegar • Onion powder • Nutritional yeast • Garlic • Yeast extract • Garlic powder • Spices • Mushroom extract • Soybeans • Soy flour • Modified corn starch • Caramel color • Sesame oil • Xanthan gum • Citric acid • Natural flavor.\nContains: Soy • Sesame • Sulfites.\nMay contain: Wheat • Tree nuts • Peanuts • Milk • Mustard.",
+    "url": "https://boutique.nutra-fruit.com/en/products/thai"
+   }
+  ]
+ },
+ {
+  "ingredient": "wheat flour",
+  "kept": false,
+  "ms": 5195,
+  "pages": 16,
+  "clear": 1,
+  "options": [
+   {
+    "flagged": [],
+    "name": "Better Original Blend",
+    "text": "White Rice Flour, Brown Rice Flour, Tapioca Starch, Potato Starch, Potato Flour, Xanthan Gum, Pectin (Sucrose, Pectin, Citric Acid). From Lemons",
+    "url": "https://betterbatter.org/products/gluten-free-all-purpose-flour/1%20lb"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "wheat",
+        "quote": "This flour is made without wheat or gluten"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "wheat and gluten included"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "flours"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "wheat"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "gluten and other top-8 allergens"
+       }
+      ],
+      "name": "Sam"
+     }
+    ],
+    "name": "All Purpose Flour",
+    "text": "White Rice Flour, Tapioca Starch, Sorghum Flour, Sweet White Rice Flour, Xanthan Gum.\nAllergen Declaration\nWARNING: California Proposition 65\nWARNING: Consuming this product can expose you to chemicals including inorganic arsenic, which is known to the State of California to cause cancer, and lead and cadmium, which are known to the State of California to cause birth defects or other reproductive harm. For more information go to www.P65Warnings.ca.gov/food.\nThis flour is made without wheat or gluten, in a partner facility that is free of the top 14 allergens, wheat and gluten included.\nMost gluten-free flours that you can pick up in the grocery store are not guaranteed to be safe from cross-contact with wheat, gluten and other top-8 allergens.",
+    "url": "https://mygerbs.com/shop/gluten-free-purpose-baking-flour-1-pound-bag"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "wheat",
+        "quote": "To measure flour"
+       }
+      ],
+      "name": "Sam"
+     }
+    ],
+    "name": "All-Purpose Flour",
+    "text": "brown rice flour, potato starch, white rice flour, tapioca flour, xanthan gum\nPro Tip: To measure flour, we recommend spooning into a dry measuring cup and leveling or weighing with a scale (1/4 cup = 31 grams).\nProudly produced in a facility free from: peanuts, tree nuts, eggs, dairy, soy, wheat, gluten, fish, shellfish, and sesame.\nManufactured in a dedicated Top 8 (and top 14) Allergen Free facility free from peanuts, tree nuts, dairy, eggs, gluten, wheat, soy, fish, shellfish, and sesame.\nAllergy life is hard but my 4 year old was so excited everyone who attended her party ate and loved her cake. Thanks for making her birthday “normal” for the first time in her life.",
+    "url": "https://katessafeandsweet.com/product/all-purpose-flour"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "milk",
+        "quote": "and milk"
+       }
+      ],
+      "name": "Maya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "tree nuts",
+        "quote": "Manufactured in a facility that also uses tree nuts"
+       }
+      ],
+      "name": "Priya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "wheat",
+        "quote": "Whole grain wheat"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "wheat"
+       }
+      ],
+      "name": "Sam"
+     }
+    ],
+    "name": "Whole Wheat Flour (2270g)",
+    "text": "Whole grain wheat. Manufactured in a facility that also uses tree nuts, soy, wheat, and milk.",
+    "url": "https://juthour.com/collections/flour/products/whole-wheat-flour-2268g"
+   },
+   {
+    "flagged": [
+     {
+      "hits": [
+       {
+        "avoid": "milk",
+        "quote": "Processed in a facility that uses milk"
+       }
+      ],
+      "name": "Maya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "fish",
+        "quote": "fish"
+       }
+      ],
+      "name": "Theo"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "tree nuts",
+        "quote": "nuts"
+       }
+      ],
+      "name": "Priya"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "wheat",
+        "quote": "wheat flour"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "wheat gluten"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "wheat"
+       },
+       {
+        "avoid": "wheat",
+        "quote": "wheat"
+       }
+      ],
+      "name": "Sam"
+     },
+     {
+      "hits": [
+       {
+        "avoid": "eggs",
+        "quote": "eggs"
+       }
+      ],
+      "name": "Jo"
+     }
+    ],
+    "name": "T55 Flour",
+    "text": "wheat flour, wheat gluten, E300, enzymes (amylase – Xylanase). CONTAINS: wheat\nProcessed in a facility that uses milk, eggs, fish, shellfish, wheat, nuts, and soy.",
+    "url": "https://tfkcc.com/shop/t55-flour"
+   }
+  ]
+ }
+]

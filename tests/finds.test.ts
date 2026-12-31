@@ -4,7 +4,7 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "../convex/_generated/api";
 import { answerFor, findIn } from "../convex/lib/reading";
-import { isAbout, productName } from "../convex/lib/webLabel";
+import { isAbout, productName, wholePage } from "../convex/lib/webLabel";
 import schema from "../convex/schema";
 
 const modules = import.meta.glob("../convex/**/*.ts");
@@ -151,6 +151,7 @@ describe("what a page says it leaves out", () => {
   test.each(["wheat", "milk", "tree nuts", "peanuts", "soy", "sesame", "fish", "shellfish"])("a free-from list doesn't flag %s", (food) => expect(findIn(ALL, food)).toEqual([]));
   test.each([
     ["free from soy, wheat flour, salt", "wheat"], ["Free from gluten. Contains milk.", "milk"], ["free from nuts but may contain sesame", "sesame"],
+    ["Free from soybean and its derivatives, milk powder", "milk"], ["rice flour, chips free from soy, milk, salt", "milk"], ["Free from soy and wheat flour", "wheat"],
     ["free of artificial colors, milk", "milk"], ["free from egg whites", "eggs"], ["Free from gluten, contains fish", "fish"], ["not free from milk protein", "milk"],
   ])("anything past the claim still counts: %s", (text, food) => expect(findIn(text, food).length).toBeGreaterThan(0));
 });
@@ -161,10 +162,21 @@ test.each([
   ["peanuts", "peanut noodles", "rice, salt", "found"], ["parmesan", "parmesan", "potato starch, salt", "found"],
 ])("%s in %s, with the label %s: %s", (avoid, name, text, status) => expect(answerFor([avoid], [{ id: 1, name, text }]).status).toBe(status));
 
+test("a warning far from the list still counts when we suggest a product", () => {
+  const page = `# Pure 70% Dark Chocolate\n\nIt is made on equipment shared with milk, wheat and tree nuts, in a facility that handles sesame.\n\n${"Some other line\n\n".repeat(60)}## Ingredients\n\nCocoa Beans, Cane Sugar, Cocoa Butter.\n`;
+  const text = wholePage(page)!;
+  for (const food of ["milk", "wheat", "tree nuts", "sesame"]) expect(findIn(text, food).length).toBeGreaterThan(0);
+  expect(findIn(text, "eggs")).toEqual([]);
+  expect(findIn(wholePage("# Bar\n\n## Ingredients\n\nCocoa Beans, Cane Sugar, Cocoa Butter.\n\nFree from milk, wheat, eggs.")!, "milk")).toEqual([]);
+});
+
 test("names the product without the shop", () => {
   expect(productName("Real Panko Original | Aleia's Gluten Free Foods", "https://aleias.com/x")).toBe("Aleia's Real Panko Original");
   expect(productName("Ian's Italian Gluten Free Bread Crumbs | Shipt", "https://shipt.com/x")).toBe("Ian's Italian Gluten Free Bread Crumbs");
   expect(productName("Gluten Free Breadcrumbs 430g | Little Farms", "https://littlefarms.com/x")).toBe("Gluten Free Breadcrumbs 430g");
+  expect(productName("Kroger", "https://kroger.com/p/simple-truth-72-cacao-dark-chocolate/123")).toBe("Simple truth 72 cacao dark chocolate");
+  expect(isAbout("dark chocolate", { title: "Dark Chocolate Buttons", url: "https://shop.example.co.uk/p" })).toBe(false);
+  expect(isAbout("parmesan", { title: "The Best Dairy-Free Parmesan Cheese (Taste Test)", url: "https://a.example/p" })).toBe(false);
   expect(isAbout("breadcrumbs", { title: "Panko, 8 oz", url: "https://a.example/p" })).toBe(true);
   expect(isAbout("breadcrumbs", { title: "How to make panko: a recipe", url: "https://a.example/p" })).toBe(false);
 });

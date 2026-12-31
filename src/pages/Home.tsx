@@ -26,7 +26,7 @@ function Story() {
   return (
     <div className="home-held" aria-hidden>
       <div className="home-dish">
-        <img src="/table/beans.webp" alt="" width={720} height={680} />
+        <img src="/table/beans.webp" alt="" width={720} height={605} />
         <AnimatePresence>
           {step === 1 && (
             <motion.img src="/table/covered.webp" alt="" width={720} height={654} initial={still ? false : { opacity: 0, y: -90, scale: 1.14, rotate: -8 }} animate={{ opacity: 1, y: 0, scale: 1, rotate: 0 }}

@@ -52,11 +52,12 @@ const without = (text: string, major: Major) =>
   (LOOKALIKES[major] ?? []).reduce((t, phrase) => t.replace(new RegExp(`\\b${phrase}\\b`, "gi"), (m) => "\u0000".repeat(m.length)), text);
 
 /**
- * "FREE FROM GLUTEN, DAIRY, SESAME" lists what isn't there. It counts only for the plain names of
- * allergens, one after another. At the first other word it stops, so "free from soy, wheat flour" still flags wheat.
+ * "FREE FROM GLUTEN, DAIRY, SESAME" lists what isn't there. It counts only where a sentence says so, never in
+ * the middle of an ingredient list, and only for the plain names of allergens, one after another. At the first
+ * other word it stops, so "free from soy, wheat flour" still flags wheat.
  */
-const ALLERGEN = "(?:gluten|wheat|dairy|milk|casein|lactose|(?:tree ?)?nuts?|peanuts?|soya?|sesame|fish|shellfish|crustaceans?|eggs?|mustard|corn|celery|lupine?|sulphites?|sulfites?)(?! ?(?:\\p{L}|\\())";
-const FREE_FROM = new RegExp(`\\bfree (?:from|of):? ${ALLERGEN}(?:(?:, (?:and |or |& )?| and | or | & )${ALLERGEN})*`, "giu");
+const ALLERGEN = "(?:gluten|cereals?|wheat|dairy|milk|casein|lactose|(?:tree ?)?nuts?|peanuts?|soya?|soybeans?|sesame(?: seeds?)?|fish|shellfish|crustaceans?|molluscs?|eggs?|mustard|corn|celery|lupine?|sulphites?|sulfites?|sulfits|sulfur dioxide)(?: and (?:its|their) deriv(?:ates?|atives?))?(?! ?(?!(?:and|or)\\b)(?:\\p{L}|\\())";
+const FREE_FROM = new RegExp(`(?<=(?:^|[.:!])\\s*|\\b(?:is|are|facility) )free (?:from|of):? ${ALLERGEN}(?:(?:, ?(?:and |or |& )?| and | or | & )${ALLERGEN})*`, "gimu");
 const claims = (text: string) => text.replace(FREE_FROM, (m) => "\u0000".repeat(m.length));
 
 /** The foods a longer phrase names: "roasted almonds" has to find almonds. */

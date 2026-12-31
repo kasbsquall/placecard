@@ -16,7 +16,7 @@ export const limits = new RateLimiter(components.rateLimiter, {
   allLabel: { kind: "token bucket", rate: 40, period: 24 * HOUR, capacity: 25 },
   // Finding something else reads up to 12 pages, so it gets the smallest allowance. Shared results cost nothing.
   find: { kind: "token bucket", rate: 3, period: MINUTE, capacity: 3 },
-  allFind: { kind: "token bucket", rate: 15, period: 24 * HOUR, capacity: 12 },
+  allFind: { kind: "token bucket", rate: 25, period: 24 * HOUR, capacity: 25 },
   voice: { kind: "token bucket", rate: 6, period: MINUTE, capacity: 4 },
   allVoice: { kind: "token bucket", rate: 60, period: HOUR, capacity: 30 },
   recipe: { kind: "token bucket", rate: 4, period: MINUTE, capacity: 4 },

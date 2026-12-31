@@ -3,19 +3,26 @@ import { action, internalAction, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { linesOnPage, recipeFrom, recipeIn, type Recipe } from "./lib/recipe";
 import { report } from "./lib/report";
-import { isAbout, labelFor, labelOn, type Page } from "./lib/webLabel";
+import { isAbout, labelFor, type Page, wholePage } from "./lib/webLabel";
 import { lookup } from "./schema";
 
 const TIMEOUT = 30_000;
 
 async function firecrawl<T>(path: "scrape" | "search", body: object): Promise<T> {
   const key = process.env.FIRECRAWL_API_KEY;
-  const response = await fetch(`https://api.firecrawl.dev/v2/${path}`, {
+  const ask = () => fetch(`https://api.firecrawl.dev/v2/${path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(key ? { Authorization: `Bearer ${key}` } : {}) },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(TIMEOUT),
   });
+  let response = await ask();
+  // Too many at once. The place in line comes back within seconds, and the table is still waiting.
+  for (const wait of [3_000, 9_000]) {
+    if (response.status !== 429) break;
+    await new Promise((done) => setTimeout(done, wait));
+    response = await ask();
+  }
   if (!response.ok) throw new Error(`Firecrawl answered ${response.status}`);
   return ((await response.json()) as { data: T }).data;
 }
@@ -58,10 +65,10 @@ export const findOthers = internalAction({
     await Promise.all(queries.map(async (query) => {
       try {
         const { web = [] } = await firecrawl<{ web?: Partial<Page>[] }>("search", {
-          query, limit: 6, sources: ["web"], country: "US", scrapeOptions: { formats: ["markdown"], onlyMainContent: false },
+          query, limit: 8, sources: ["web"], country: "US", scrapeOptions: { formats: ["markdown"], onlyMainContent: false },
         });
         const labels = web.flatMap(({ url = "", title = "", markdown = "" }) => {
-          const text = isAbout(kind, { url, title }) ? labelOn(markdown) : null;
+          const text = isAbout(kind, { url, title }) ? wholePage(markdown) : null;
           return text ? [{ url, title: title.slice(0, 120), text }] : [];
         });
         await ctx.runMutation(internal.finds.land, { findId, pages: web.length, labels });

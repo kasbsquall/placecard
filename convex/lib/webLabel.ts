@@ -24,9 +24,9 @@ const WARNING_TITLE = /^(?:contains|may contain|allerg\w*(?:\s+(?:info(?:rmation
 const STOP = /^(?:nutrition|serving|calories|about \d+ servings|amount|directions|description|related|foods related|fast answers|prep(?:aration)?\b|reviews)/i;
 /** A second list with its own name, still part of the same product. */
 const PART = /^(?:topping|filling|crust|sauce|coating|frosting|icing|glaze|seasoning|dressing|dough|base)\b.{0,20}$/i;
-/** How far an allergen line can be from the list. Some pages put it after the nutrition table, a few just before. */
+/** How far an allergen line can be from the list. Some pages put it after the nutrition table, a few in a section above. */
 const NEARBY = 120;
-const BEFORE = 8;
+const BEFORE = 40;
 
 const namesFood = (line: string) => line.length <= 80 && MAJOR.some((food) => findIn(line, food).length > 0);
 /** "NONFAT" on one line and "MILK" on the next. */
@@ -92,6 +92,22 @@ export function labelOn(markdown: string): string | null {
   return null;
 }
 
+const SHARED = new RegExp(`\\b(?:may (?:also )?contain|traces of|cross.?conta\\w+|(?:shared|same) (?:equipment|facility|lines?)|(?:equipment|facility|lines?) (?:that|which|shared|with|where)|${MADE} (?:in|on) (?:a |an |the )?(?:equipment|facility|lines?))\\b`, "i");
+
+/**
+ * The label, plus every warning anywhere else on the page. A page can keep "Made on equipment that also
+ * processes milk" far from the list, and nobody has the pack in hand yet when we suggest a product.
+ * It can pick up a neighbor's warning too. That only ever flags more.
+ */
+export function wholePage(markdown: string): string | null {
+  const label = labelOn(markdown);
+  if (!label) return null;
+  const sentences = words(tidy(markdown.slice(0, 400_000))).flatMap((line) => line.split(/(?<=[.!?]["\u201d]?)\s+/));
+  const more = new Set(sentences.filter((s) => SHARED.test(s) && !label.includes(s) && MAJOR.some((food) => findIn(s, food).length > 0)));
+  const all = [label, ...more].join("\n");
+  return all.length <= LIMITS.label ? all : null;
+}
+
 const plain = (text: string) => ` ${text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/bread crumbs/g, "breadcrumbs").replace(/[^a-z0-9]+/g, " ").trim()} `;
 
 /** Shops and cooks use different words for the same shelf. */
@@ -102,10 +118,14 @@ const shelfOf = (food: string) => {
 };
 const names = (page: string, word: string) => page.includes(` ${word} `) || page.includes(` ${word}s `) || (word.endsWith("s") && page.includes(` ${word.slice(0, -1)} `));
 
-/** A shop's or maker's page about this kind of food, whatever the brand. */
+/** Articles, cases for restaurants, and shops abroad: nothing there can be bought for tonight. */
+const NOT_FOR_TONIGHT = /\?$|\b(?:recipes?|best|taste test|reviews?|how to|vs|per case|case of|\d+ ?pcs|\d+ ?kg)\b/i;
+const ABROAD = /\.(?:uk|au|nz|ie|ca|in|sg|za|eu)$/i;
+
+/** A US shop's or maker's page about this kind of food, whatever the brand. */
 export const isAbout = (kind: string, { title, url }: Pick<Page, "title" | "url">) => {
   const about = plain(`${title} ${url}`);
-  return !names(about, "recipe") && shelfOf(kind).some((w) => names(about, w));
+  return !NOT_FOR_TONIGHT.test(title.trim()) && !names(about, "recipe") && !ABROAD.test(URL.parse(url)?.hostname ?? "") && shelfOf(kind).some((w) => names(about, w));
 };
 
 const SHOP = /shop|store|market|farm|grocer|food|mart|shipt|kroger|target|amazon|heb|instacart|safeway|publix|wegmans|ralphs|qfc|costco|vitacost|iherb|thrive/i;
@@ -113,11 +133,18 @@ const SHOP = /shop|store|market|farm|grocer|food|mart|shipt|kroger|target|amazon
 /** A page title down to the product: "Real Panko Original | Aleia's" with the shop's own name taken off. */
 export function productName(title: string, url: string): string {
   const [first, ...rest] = title.split(/\s+[|\u2013\u2014]\s+|\s+-\s+/).map((part) => part.replace(/\s+/g, " ").trim()).filter(Boolean);
-  const site = (URL.parse(url)?.hostname ?? "").replace(/^www\./, "").split(".")[0];
+  const page = URL.parse(url);
+  const site = (page?.hostname ?? "").replace(/^www\./, "").split(".")[0];
+  // Some shops title every page with their own name. The address still says what's on it.
+  if (!first || plain(first).replace(/ /g, "") === site) {
+    const slug = (page?.pathname ?? "").split("/").filter((part) => part.split("-").length > 2).at(-1) ?? "";
+    const said = slug.replace(/-/g, " ").trim().slice(0, 60);
+    return said ? said[0].toUpperCase() + said.slice(1) : first || "This product";
+  }
   // A shop puts its own name on everything it sells, so only a maker's name is kept.
   const maker = SHOP.test(site) ? "" : rest.find((part) => site.length > 3 && plain(part).replace(/ /g, "").includes(site)) ?? "";
   const brand = maker && !plain(first).includes(plain(maker).trim().split(" ")[0]) ? `${maker.split(" ")[0]} ` : "";
-  const name = `${brand}${first ?? "This product"}`.slice(0, 60).trim();
+  const name = `${brand}${first}`.slice(0, 60).trim();
   return name[0].toUpperCase() + name.slice(1);
 }
 

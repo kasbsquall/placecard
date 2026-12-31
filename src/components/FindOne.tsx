@@ -40,6 +40,7 @@ export function FindOne({ hostKey, ingredientId, guests, onDone }: {
     <div className="find">
       <p className="find-count" role="status">
         {!find || !find.done ? (find && find.options.length > 0 ? `${count(find.options.length, "label")} read so far. Still looking…` : error ? "" : "Firecrawl is opening shop and maker pages…")
+          : empty && find.pages === 0 ? "The search didn't come back. Close this and try again in a minute."
           : empty ? `We opened ${count(find.pages, "page")} and none showed a whole ingredient list. Name a product you have in mind instead.`
           : clear > 0 ? `${count(find.options.length, "label")} read for ${count(find.guests, "guest")}. ${clear} ${clear === 1 ? "has" : "have"} no match for anyone.`
           : `${count(find.options.length, "label")} read, and each one names something for someone here.`}
