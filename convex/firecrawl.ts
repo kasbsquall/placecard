@@ -24,7 +24,10 @@ async function firecrawl<T>(path: "scrape" | "search", body: object): Promise<T>
     response = await ask();
   }
   if (!response.ok) throw new Error(`Firecrawl answered ${response.status}`);
-  return ((await response.json()) as { data: T }).data;
+  // A page it can't open still answers 200, with a code in place of the data.
+  const { data, code } = (await response.json()) as { data?: T; code?: string };
+  if (!data) throw new Error(`Firecrawl sent no page (${code ?? "no code"})`);
+  return data;
 }
 
 const swapped = v.array(v.object({ id: v.id("ingredients"), swaps: v.number() }));

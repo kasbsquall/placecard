@@ -13,8 +13,6 @@ export function scrub(event: ErrorEvent): ErrorEvent {
     platform: event.platform,
     level: event.level,
     environment: "page",
-    // Sentry would otherwise fill in the visitor's address itself.
-    sdk: { settings: { infer_ip: "never" } },
     tags: { page: location.pathname },
     exception: {
       values: event.exception?.values?.map(({ type, value, stacktrace }) => ({
@@ -30,7 +28,8 @@ export async function watch(dsn: string) {
   if (send) return;
   send = (error) => early.push(error);
   const { captureException, init } = await import("@sentry/react");
-  init({ dsn, defaultIntegrations: false, beforeSend: scrub, beforeBreadcrumb: () => null });
+  // Without userInfo off, Sentry would work out the visitor's address by itself.
+  init({ dsn, dataCollection: { userInfo: false }, defaultIntegrations: false, beforeSend: scrub, beforeBreadcrumb: () => null });
   send = (error) => void captureException(error);
   early.splice(0).forEach(send);
 }

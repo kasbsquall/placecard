@@ -36,6 +36,7 @@ A separate AI reviewer also wrote 775 cases in three rounds to break the rules, 
 - The cook seats people with a QR code or a link. In the sample dinner you can take a seat yourself and watch your own card expire.
 - There are no accounts. Each link carries a random key after the `#`, which browsers don't send to the web server.
 - Finished dinners are deleted by an hourly cron.
+- When an outside service or the page fails, Sentry gets the cause, without the table link, the guests or their lists (`convex/lib/report.ts`, `src/lib/trouble.ts`).
 
 ## What it doesn't do
 
@@ -53,7 +54,7 @@ npm run dev
 
 `npx convex dev` writes the local addresses to `.env.local`. Run the tests with `npm test`.
 
-Voice needs an AssemblyAI key: `npx convex env set ASSEMBLYAI_API_KEY`. Without it, typing still works. Recipe links work without a key, within Firecrawl's daily limit. Set `FIRECRAWL_API_KEY` for more. Warnings for closed phones need a VAPID key pair (`npx web-push generate-vapid-keys`): see `.env.example`.
+Voice needs an AssemblyAI key: `npx convex env set ASSEMBLYAI_API_KEY`. Without it, typing still works. Recipe links work without a key, within Firecrawl's daily limit. Set `FIRECRAWL_API_KEY` for more. Warnings for closed phones need a VAPID key pair (`npx web-push generate-vapid-keys`): see `.env.example`. Set `SENTRY_DSN` to receive error reports. Without it, nothing is sent.
 
 `npm run deploy` puts the backend and the site on Convex.
 

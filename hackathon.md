@@ -9,12 +9,12 @@
 - **Frontend:** Convex static hosting
 - **Convex deployment:** https://basic-pigeon-234.convex.cloud
 - **Components:** @convex-dev/rate-limiter, @convex-dev/static-hosting, @convex-dev/workpool
-- **Partner stack:** convex, firecrawl, assemblyai
+- **Partner stack:** convex, firecrawl, assemblyai, sentry
 - **Convex features:** schema, indexes, realtime queries, mutations, actions, Node actions, internal functions, scheduled functions, crons, components, static hosting, environment variables
 - **Auth:** none. Every table and card opens with its own random link
 - **AI models:** assemblyai-stt-3-7-realtime-agent (AssemblyAI streaming). No model decides who can eat what
 - **Started:** 2026-12-22T23:22:18Z
-- **Last updated:** 2026-12-31T21:20:00Z
+- **Last updated:** 2026-12-31T23:20:00Z
 
 ## What is new here
 
@@ -47,11 +47,12 @@ Short on time? Read `convex/lib/answers.ts`, `convex/finds.ts` and `convex/lib/r
 | The rules were attacked | 775 cases written by a reviewer that hadn't seen them, then 245 more this week against the new code. One typo still gets through ("penuts") and 15 of 137 lookalikes are flagged to be careful. 333 tests in all (`npm test`) |
 | Anyone can use it | axe finds no violation on 20 screens at 320, 390, 768 and 1440 px |
 
-## One swap, three partners
+## One swap, four partners
 
 1. **Convex decides, and everyone sees it.** Each answer stores the dish version it was written for, and a swap raises that version. The label search, the phone warnings and the expiry are all written in that same transaction, so they happen together or not at all. The cook's table and each guest's card are separate live queries, so nobody receives another guest's list. Workpool retries warnings, the rate limiter guards every paid call, crons clear old dinners (`convex/schema.ts`, `convex/lib/answers.ts`, `convex/phones.ts`, `convex/push.ts`, `convex/lib/warnings.ts`, `convex/limits.ts`, `convex/crons.ts`)
 2. **Firecrawl goes to the shop.** Name the new product and it brings that product's label. Ask for a replacement and two searches read up to 16 pages side by side, each label landing on the table as it's read. Plain code copies the list word for word and refuses one that is cut short, has lost its spaces or belongs to another variant. It opens recipe links too (`convex/firecrawl.ts`, `convex/finds.ts`, `convex/lib/webLabel.ts`, `convex/lib/recipe.ts`)
 3. **AssemblyAI listens while your hands are full.** The browser streams to AssemblyAI with a token that opens speech to text only, must be used within a minute and ends after three. Say a swap, "undo that", or ask "Can Maya eat the green beans?" and hear the answer, read from the live table. "Pass me the big spoon" changes nothing. The guests, this table's ingredients and labels cooks have confirmed go along as expected words, so what Firecrawl finds helps the next cook be heard (`convex/assemblyai.ts`, `src/lib/listen.ts`, `src/lib/ask.ts`)
+4. **Sentry hears what the cook doesn't have to.** When a label search, a recipe, a barcode, the voice or a phone warning fails, the cook gets one plain sentence and Sentry gets the cause. Crashes on the page go there too. Every report is rebuilt from a few fields, so table links, guest lists and visitor addresses stay out (`convex/lib/report.ts`, `src/lib/trouble.ts`)
 
 ## Log
 
@@ -84,3 +85,6 @@ One chocolate looked clear, but its page warned further up: "Made on equipment t
 
 ### 2026-12-31 - five more reviewers, 245 new cases
 The worst find this time: "We cannot guarantee our products are free from peanuts" was read as free from peanuts. "Can Maya have the salad?" answered for one of two salads. The cook's screen said Maya had seen news that only the preview beside the table had shown. All fixed, and each one is now a test. The stricter reading took our own count of products to suggest from 12 to 10. A spoken question now gets "no match" only when every word of it was understood. Also new: scan a pack as you open it (`convex/lib/reading.ts`, `src/lib/ask.ts`, `tests/ask.test.ts`, `src/components/ScanPack.tsx`).
+
+### 2026-12-31 - Sentry goes live
+We broke two things on the live site on purpose. The page's report showed the SDK asking Sentry to work out the visitor's address, now switched off. A recipe link to a site that doesn't exist reported "cannot read property 'rawHtml'", because Firecrawl answers 200 when it can't open a page. The report now carries Firecrawl's own code (`src/lib/trouble.ts`, `convex/firecrawl.ts`).
