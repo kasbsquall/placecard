@@ -13,15 +13,19 @@ export const limits = new RateLimiter(components.rateLimiter, {
   // A swap warns people, so it has its own allowance and nothing else can use it up.
   swap: { kind: "token bucket", rate: 60, period: MINUTE, capacity: 40 },
   label: { kind: "token bucket", rate: 4, period: MINUTE, capacity: 4 },
-  allLabel: { kind: "token bucket", rate: 100, period: 24 * HOUR, capacity: 40 },
-  voice: { kind: "token bucket", rate: 10, period: MINUTE, capacity: 6 },
-  allVoice: { kind: "token bucket", rate: 200, period: HOUR, capacity: 60 },
+  allLabel: { kind: "token bucket", rate: 40, period: 24 * HOUR, capacity: 25 },
+  // Finding something else reads up to 12 pages, so it gets the smallest allowance. Shared results cost nothing.
+  find: { kind: "token bucket", rate: 3, period: MINUTE, capacity: 3 },
+  allFind: { kind: "token bucket", rate: 15, period: 24 * HOUR, capacity: 12 },
+  voice: { kind: "token bucket", rate: 6, period: MINUTE, capacity: 4 },
+  allVoice: { kind: "token bucket", rate: 60, period: HOUR, capacity: 30 },
   recipe: { kind: "token bucket", rate: 4, period: MINUTE, capacity: 4 },
   allRecipe: { kind: "token bucket", rate: 150, period: 24 * HOUR, capacity: 60 },
   barcode: { kind: "token bucket", rate: 10, period: MINUTE, capacity: 8 },
   // Open Food Facts asks for no more than 15 lookups a minute.
   allBarcode: { kind: "token bucket", rate: 12, period: MINUTE, capacity: 12 },
   seen: { kind: "token bucket", rate: 120, period: MINUTE, capacity: 60 },
+  phone: { kind: "token bucket", rate: 6, period: MINUTE, capacity: 6 },
   guestEdit: { kind: "token bucket", rate: 30, period: MINUTE, capacity: 30 },
 });
 

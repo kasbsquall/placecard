@@ -105,13 +105,14 @@ textarea { resize: vertical; }
 .note form { display: grid; justify-items: center; gap: 0.8rem; width: 100%; }
 .note h1 { font-size: clamp(1.5rem, 1.1rem + 1vw, 2rem); }
 .note input { text-align: center; }
-.say { position: relative; width: 100%; }
-.say input { padding-inline: 2.9rem; }
-.mic { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: 2.9rem; border: 0; border-radius: var(--radius); background: none; color: var(--green); transition: background 150ms; }
-.mic:hover { background: oklch(0.36 0.06 158 / 0.1); }
-.mic:disabled { color: var(--ink-soft); cursor: default; }
-.mic-on, .mic-on:hover { background: var(--paprika); color: var(--paper); }
-.mic-on::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--paprika); animation: listen 1.3s ease-out infinite; }
+.hearing { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.3rem 0.6rem; justify-self: stretch; margin: 0.3rem -0.6rem -0.5rem; border-radius: var(--radius); padding: 0.7rem 0.8rem; background: var(--ink); color: var(--paper); text-align: left; }
+.hearing svg { color: oklch(0.82 0.11 82); animation: hear 1.6s ease-in-out infinite alternate; }
+.hearing p { font: 500 1.0625rem/1.3 var(--serif); }
+.hearing .text-button { color: inherit; }
+.hearing small { grid-column: 1 / -1; font-size: 0.8125rem; color: oklch(0.87 0.03 95); }
+.note :is(.hearing) :focus-visible { outline-color: oklch(0.78 0.12 75); }
+.note-answer { display: flex; gap: 0.5rem; border-block: 1px solid var(--line); padding-block: 0.6rem; text-align: left; }
+.note-answer svg { flex: none; margin-top: 0.12em; color: var(--green); }
 .note-expired h1 { font-size: clamp(1.75rem, 1.2rem + 1.4vw, 2.375rem); }
 .note-count { font: 500 1.375rem/1.2 var(--serif); color: var(--paprika); }
 .note-small { color: var(--ink-soft); }
@@ -208,12 +209,29 @@ input[type="checkbox"] { width: 1.15rem; height: 1.15rem; }
 .barcode-row .icon-button { flex: none; width: 2.75rem; height: 2.75rem; color: var(--green); }
 .scanner { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); background: var(--linen-deep); }
 .recipe { display: grid; gap: 0.35rem; width: 100%; }
-.before { color: var(--ink-soft); }
+:is(p, details).before { color: var(--ink-soft); }
 .before b { display: block; color: var(--ink); font-weight: 600; }
 .flagged { width: 100%; }
 .flagged li { padding: 0.55rem 0; border-top: 1px solid var(--line); }
 .flagged strong { font: 600 1.25rem/1.2 var(--serif); }
 .flagged span { display: block; }
+
+/* Something else to use */
+.find { display: grid; gap: 0.9rem; }
+.find-count { font: 500 1.25rem/1.3 var(--serif); }
+.finds > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 1.25rem; align-items: start; border-top: 1px solid var(--line); padding: 0.9rem 0; animation: settle 260ms var(--out) both; animation-delay: calc(var(--i) * 40ms); }
+.find-name { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.8rem; }
+.find-name h3 { font-size: 1.1875rem; }
+.find-clear .find-name h3 { font-size: 1.625rem; }
+.find-name a { color: var(--ink-soft); font-size: 0.9375rem; }
+.find-seats { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.find-seats li { display: inline-flex; align-items: center; gap: 0.3rem; border: 1px solid var(--line); border-radius: 2px; padding: 0.15rem 0.55rem; background: oklch(0.975 0.013 88); font-size: 0.9375rem; color: var(--ink-soft); }
+.find-seats .seat-flagged { border-color: var(--ink); background: var(--ink); color: var(--paper); font-weight: 600; }
+.find-why { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 1.1rem; color: var(--ink-soft); }
+.finds details { min-width: 0; align-self: center; }
+:is(.finds, .before) summary { width: max-content; min-height: 1.75rem; color: var(--green); font-weight: 560; cursor: pointer; }
+:is(.finds details, .before) p { margin-top: 0.4rem; white-space: pre-line; }
+.card-more { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin-bottom: 1rem; }
 
 /* Join, card and quiet pages */
 .phone { display: grid; justify-items: center; align-content: start; gap: 0.9rem; padding: 1.25rem 1rem 2.5rem; }
@@ -245,12 +263,14 @@ form.card .button { justify-self: start; }
 .home-chicken { top: -5%; left: 1%; rotate: -14deg; width: clamp(14rem, 22vw, 24rem); }
 .home-held { position: absolute; top: 3%; right: 1%; width: clamp(13rem, 22vw, 23rem); padding-bottom: 1.4rem; }
 .home-held .tag { justify-items: center; text-align: center; max-width: none; }
+.home-dish { display: grid; }
+.home-dish img { grid-area: 1 / 1; }
 .home-held img { width: 100%; height: auto; filter: drop-shadow(0 18px 16px oklch(0.15 0.03 110 / 0.55)); }
 .home-tart { bottom: -14%; right: 3%; }
 .home-gravy { bottom: -13%; left: -4%; rotate: 12deg; }
 
 @keyframes settle { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
-@keyframes listen { from { opacity: 0.9; } to { opacity: 0; transform: scale(1.35); } }
+@keyframes hear { from { opacity: 0.55; transform: scale(0.94); } to { opacity: 1; transform: scale(1.06); } }
 @keyframes ring { from { clip-path: inset(-10% 110% -10% -10%); } to { clip-path: inset(-10%); } }
 @keyframes glow { from { opacity: 0.35; transform: translate(-1%, 0); } to { opacity: 0.8; transform: translate(1.5%, 1%); } }
 @keyframes breathe { to { opacity: 0.5; } }
@@ -265,6 +285,7 @@ form.card .button { justify-self: start; }
   .dish-plate { height: clamp(8rem, 30vw, 14rem); }
 }
 @media (max-width: 44rem) {
+  .finds details, .finds li > .button { grid-column: 1 / -1; justify-self: start; }
   .top { flex-wrap: wrap; gap: 0.25rem 1rem; }
   .top p { order: 3; flex-basis: 100%; }
   .top .icon-button { margin-left: auto; }

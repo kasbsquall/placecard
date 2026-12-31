@@ -3,7 +3,7 @@
  * but only these rules say what a label means, and each flag carries the words behind it.
  * When in doubt they flag: a wrong flag costs a second look, a missed one costs much more.
  */
-import { ALIASES, ALSO, FAMILY, LOOKALIKES, MAJOR, WORDS, type Major } from "./foods";
+import { ALIASES, ALSO, FAMILY, LOOKALIKES, MAJOR, USUALLY, WORDS, type Major } from "./foods";
 
 export type Span = { avoid: string; quote: string; start: number; end: number };
 
@@ -51,6 +51,14 @@ const familyOf = (word: string) =>
 const without = (text: string, major: Major) =>
   (LOOKALIKES[major] ?? []).reduce((t, phrase) => t.replace(new RegExp(`\\b${phrase}\\b`, "gi"), (m) => "\u0000".repeat(m.length)), text);
 
+/**
+ * "FREE FROM GLUTEN, DAIRY, SESAME" lists what isn't there. It counts only for the plain names of
+ * allergens, one after another. At the first other word it stops, so "free from soy, wheat flour" still flags wheat.
+ */
+const ALLERGEN = "(?:gluten|wheat|dairy|milk|casein|lactose|(?:tree ?)?nuts?|peanuts?|soya?|sesame|fish|shellfish|crustaceans?|eggs?|mustard|corn|celery|lupine?|sulphites?|sulfites?)(?! ?(?:\\p{L}|\\())";
+const FREE_FROM = new RegExp(`\\bfree (?:from|of):? ${ALLERGEN}(?:(?:, (?:and |or |& )?| and | or | & )${ALLERGEN})*`, "giu");
+const claims = (text: string) => text.replace(FREE_FROM, (m) => "\u0000".repeat(m.length));
+
 /** The foods a longer phrase names: "roasted almonds" has to find almonds. */
 const foodsInside = (phrase: string) =>
   MAJOR.flatMap((major) => [...without(phrase, major).matchAll(wholeWords(WORDS[major]))].map((m) => ({ major, food: m[0] })));
@@ -62,7 +70,7 @@ const namedInside = (phrase: string) => MAJOR.filter((major) => wholeWords(FAMIL
 export function findIn(text: string, avoid: string): Span[] {
   const word = fold(avoid.normalize("NFC")).trim().toLowerCase();
   if (!word) return [];
-  const folded = fold(text);
+  const folded = claims(fold(text));
   const known = isMajor(word) ? [word] : (ALIASES[word] ?? []);
   const exact = known.length > 0 ? [] : familyOf(word);
   const inside = known.length > 0 || exact.length > 0 ? [] : foodsInside(word);
@@ -84,6 +92,11 @@ export function findIn(text: string, avoid: string): Span[] {
   return spans;
 }
 
+/** What a name still says once the label has been read. "Peanut sauce" keeps its peanuts, and "panko" leaves wheat to the label. */
+const inName = (name: string, avoid: string, wasRead: boolean) =>
+  findIn(wasRead && (isMajor(avoid) || avoid in ALIASES) ? name.replace(USUALLY, (m) => "\u0000".repeat(m.length)) : name, avoid)
+    .map((span) => ({ ...span, quote: name.slice(span.start, span.end) }));
+
 /** Enough to ring every place on a real label, and few enough to keep an answer small. */
 const QUOTES = 12;
 
@@ -103,7 +116,7 @@ export function answerFor<Id>(avoids: string[], ingredients: Read<Id>[]): Verdic
     for (const avoid of avoids) {
       const onLabel = text === undefined ? [] : findIn(text, avoid);
       const source = onLabel.length > 0 ? "label" : "name";
-      for (const span of (onLabel.length > 0 ? onLabel : findIn(name, avoid)).slice(0, QUOTES)) {
+      for (const span of (onLabel.length > 0 ? onLabel : inName(name, avoid, text !== undefined)).slice(0, QUOTES)) {
         hits.push({ ...span, source, ingredientId: id, ingredient: name });
       }
     }

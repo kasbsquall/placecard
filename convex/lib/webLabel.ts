@@ -102,6 +102,25 @@ const shelfOf = (food: string) => {
 };
 const names = (page: string, word: string) => page.includes(` ${word} `) || page.includes(` ${word}s `) || (word.endsWith("s") && page.includes(` ${word.slice(0, -1)} `));
 
+/** A shop's or maker's page about this kind of food, whatever the brand. */
+export const isAbout = (kind: string, { title, url }: Pick<Page, "title" | "url">) => {
+  const about = plain(`${title} ${url}`);
+  return !names(about, "recipe") && shelfOf(kind).some((w) => names(about, w));
+};
+
+const SHOP = /shop|store|market|farm|grocer|food|mart|shipt|kroger|target|amazon|heb|instacart|safeway|publix|wegmans|ralphs|qfc|costco|vitacost|iherb|thrive/i;
+
+/** A page title down to the product: "Real Panko Original | Aleia's" with the shop's own name taken off. */
+export function productName(title: string, url: string): string {
+  const [first, ...rest] = title.split(/\s+[|\u2013\u2014]\s+|\s+-\s+/).map((part) => part.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const site = (URL.parse(url)?.hostname ?? "").replace(/^www\./, "").split(".")[0];
+  // A shop puts its own name on everything it sells, so only a maker's name is kept.
+  const maker = SHOP.test(site) ? "" : rest.find((part) => site.length > 3 && plain(part).replace(/ /g, "").includes(site)) ?? "";
+  const brand = maker && !plain(first).includes(plain(maker).trim().split(" ")[0]) ? `${maker.split(" ")[0]} ` : "";
+  const name = `${brand}${first ?? "This product"}`.slice(0, 60).trim();
+  return name[0].toUpperCase() + name.slice(1);
+}
+
 /** What we search for and keep it under: the product, and the food it replaces when the name doesn't say. */
 export function searchFor(product: string, replaced: string): string {
   const name = plain(product).trim();

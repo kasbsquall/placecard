@@ -7,6 +7,7 @@ import { AddDish } from "../components/AddDish";
 import { Confirm } from "../components/Confirm";
 import { Dish } from "../components/Dish";
 import { DishDetail } from "../components/DishDetail";
+import { FindOne } from "../components/FindOne";
 import { GuestCard } from "../components/GuestCard";
 import { Invite } from "../components/Invite";
 import { Note } from "../components/Note";
@@ -21,7 +22,7 @@ import { useTitle } from "../lib/title";
 import type { CardView, Guest, Table } from "../lib/types";
 import { Gone, Laying } from "./States";
 
-type Open = { kind: "dish"; id: Id<"dishes"> } | { kind: "label"; id: Id<"ingredients"> } | { kind: "add" } | { kind: "invite" } | null;
+type Open = { kind: "dish"; id: Id<"dishes"> } | { kind: "label"; id: Id<"ingredients"> } | { kind: "find"; id: Id<"ingredients"> } | { kind: "add" } | { kind: "invite" } | null;
 
 /** A guest's card as the cook sees it, from the table's own live data. */
 const cardOf = (table: Table, guest: Guest): CardView => ({
@@ -52,7 +53,7 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
   // Only the sample carries a guest's key: that guest's card is live beside the table, standing in for their phone.
   const live = !!card && (!chosen || chosen.id === table?.guests[0]?.id);
   useTitle(table?.title);
-  useSeen(live ? guestKey : undefined, card, offline);
+  useSeen(live ? guestKey : undefined, card, offline, true);
 
   if (table === undefined) return <Laying />;
   if (table === null) return <Gone />;
@@ -62,6 +63,8 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
   const ingredient = open?.kind === "label" ? dish?.ingredients.find((i) => i.id === open.id) : undefined;
   const invite = fullLink(path.join(table.inviteKey));
   const close = () => setOpen(null);
+  const find = (id: Id<"ingredients">) => setOpen({ kind: "find", id });
+  const wanted = open?.kind === "find" ? table.dishes.flatMap((d) => d.ingredients).find((i) => i.id === open.id) : undefined;
   const guest = chosen;
   const changed = table.dishes.some((d) => d.lastSwap);
   const attempt = async (work: () => Promise<unknown>) => {
@@ -110,7 +113,7 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
 
         <div className="dishes">
           {table.dishes.slice(0, 4).map((d, i) => <Dish key={d.id} dish={d} guests={table.guests} only={guest?.id} index={i} onOpen={() => setOpen({ kind: "dish", id: d.id })} />)}
-          <Note table={table} hostKey={hostKey} onRead={(id) => setOpen({ kind: "label", id })} onAdd={() => setOpen({ kind: "add" })}
+          <Note table={table} hostKey={hostKey} onRead={(id) => setOpen({ kind: "label", id })} onAdd={() => setOpen({ kind: "add" })} onFind={find}
             onCard={guestKey ? () => beside.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }) : undefined} />
           {table.dishes.slice(4).map((d, i) => <Dish key={d.id} dish={d} guests={table.guests} only={guest?.id} index={i + 4} onOpen={() => setOpen({ kind: "dish", id: d.id })} />)}
         </div>
@@ -146,12 +149,17 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
       {open?.kind === "invite" && <Sheet title={table.sample ? "Take a seat at this table" : "Invite a guest"} onClose={close}><Invite link={invite} /></Sheet>}
       {dish && ingredient && (
         <Sheet key={`${ingredient.id}:${ingredient.swaps}`} title={`Label for the ${ingredient.name}`} onClose={close} wide>
-          <ReadLabel hostKey={hostKey} dish={dish} ingredient={ingredient} guests={table.guests} sample={table.sample} onDone={close} />
+          <ReadLabel hostKey={hostKey} dish={dish} ingredient={ingredient} guests={table.guests} sample={table.sample} onDone={close} onFind={() => find(ingredient.id)} />
+        </Sheet>
+      )}
+      {wanted && (
+        <Sheet key={`find:${wanted.id}`} title={`Find ${wanted.kind} for this table`} onClose={close} wide>
+          <FindOne hostKey={hostKey} ingredientId={wanted.id} guests={table.guests} onDone={close} />
         </Sheet>
       )}
       {open?.kind === "dish" && dish && (
         <Sheet key={dish.id} title={dish.name} onClose={close}>
-          <DishDetail hostKey={hostKey} dish={dish} guests={table.guests} onRead={(id) => setOpen({ kind: "label", id })} onSwapped={close} />
+          <DishDetail hostKey={hostKey} dish={dish} guests={table.guests} onRead={(id) => setOpen({ kind: "label", id })} onSwapped={close} onFind={find} />
         </Sheet>
       )}
     </div>

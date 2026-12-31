@@ -4,6 +4,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { limits } from "../limits";
 import { answerFor } from "./reading";
 import { isSpecific, searchFor } from "./webLabel";
+import { warnPhones } from "./warnings";
 import { clean, fail, guestsOf, ingredientsOf, LIMITS } from "./table";
 
 // The rule the app is built on: an answer counts only while its version is its dish's version.
@@ -12,9 +13,15 @@ import { clean, fail, guestsOf, ingredientsOf, LIMITS } from "./table";
  * Swaps ingredients. Every answer for their dishes expires in this transaction, and if the new
  * product has a name, the search for its label is scheduled in it too: both happen or neither does.
  */
-export async function swapIngredients(ctx: MutationCtx, dinner: Doc<"dinners">, ids: Id<"ingredients">[], product?: string) {
+export async function swapIngredients(ctx: MutationCtx, dinner: Doc<"dinners">, ids: Id<"ingredients">[], product?: string, label?: { title: string; url: string; text: string }) {
   const swapped: { id: Id<"ingredients">; swaps: number; from: string }[] = [];
   for (const id of new Set(ids)) swapped.push(await swapOne(ctx, dinner, id, product));
+  // The cook picked it from a search, so its label is already here. It still has to match the pack.
+  if (label && swapped.length > 0) {
+    const search = searchFor(product ?? label.title, swapped[0].from);
+    for (const { id } of swapped) await ctx.db.patch("ingredients", id, { lookup: { state: "found", search, ...label } });
+    return;
+  }
   if (!product || swapped.length === 0 || !isSpecific(product, swapped[0].from)) return;
   const search = searchFor(product, swapped[0].from);
   const kept = await ctx.db.query("webLabels").withIndex("by_search", (q) => q.eq("search", search)).first();
@@ -44,6 +51,7 @@ async function swapOne(ctx: MutationCtx, dinner: Doc<"dinners">, id: Id<"ingredi
     lookup: undefined,
     swaps,
     swappedAt: Date.now(),
+    kind: ingredient.kind ?? ingredient.name,
     previousName: wasRead ? ingredient.name : (ingredient.previousName ?? ingredient.name),
     previousText: ingredient.text ?? ingredient.previousText,
   });
@@ -52,6 +60,7 @@ async function swapOne(ctx: MutationCtx, dinner: Doc<"dinners">, id: Id<"ingredi
     waitingOn: [...dish.waitingOn.filter((w) => w !== id), id],
     lastSwap: { from: ingredient.name, to: name, at: Date.now() },
   });
+  await warnPhones(ctx, dish._id, dish.version + 1);
   return { id, swaps, from: ingredient.name };
 }
 
@@ -62,6 +71,7 @@ async function swapOne(ctx: MutationCtx, dinner: Doc<"dinners">, id: Id<"ingredi
 export async function answerDish(ctx: MutationCtx, dishId: Id<"dishes">, only?: Doc<"guests">) {
   const dish = await ctx.db.get("dishes", dishId);
   if (!dish || dish.waitingOn.length > 0) return;
+  if (!only && dish.lastSwap) await warnPhones(ctx, dishId, dish.version);
   const read = (await ingredientsOf(ctx, dishId)).map((i) => ({ id: i._id, name: i.name, text: i.text }));
   for (const guest of only ? [only] : await guestsOf(ctx, dish.dinnerId)) {
     const verdict = answerFor(guest.avoids, read);

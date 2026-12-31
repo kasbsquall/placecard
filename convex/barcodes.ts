@@ -3,6 +3,7 @@ import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { action, internalMutation, internalQuery } from "./_generated/server";
 import { labelFrom, realBarcode } from "./lib/barcode";
+import { report } from "./lib/report";
 import { DAY } from "./lib/table";
 
 const PRODUCT = "https://world.openfoodfacts.org/api/v2/product";
@@ -35,7 +36,7 @@ export const find = action({
       if (!response.ok && response.status !== 404) throw new Error(`Open Food Facts answered ${response.status}`);
       label = labelFrom(await response.json());
     } catch (error) {
-      console.error("barcode", error instanceof Error ? error.message : "failed");
+      await report("barcode", error);
       throw new ConvexError("We couldn't look that up right now. Copy the label instead.");
     }
     if (!label) throw new ConvexError("There's no ingredient list in English for that barcode. Copy the label instead.");
@@ -72,7 +73,9 @@ export const forget = internalMutation({
     for (const product of old) await ctx.db.delete("products", product._id);
     const web = await ctx.db.query("webLabels").withIndex("by_fetchedAt", (q) => q.lt("fetchedAt", Date.now() - 30 * DAY)).take(200);
     for (const label of web) await ctx.db.delete("webLabels", label._id);
-    if (old.length === 200 || web.length === 200) await ctx.scheduler.runAfter(0, internal.barcodes.forget, {});
+    const finds = await ctx.db.query("finds").withIndex("by_fetchedAt", (q) => q.lt("fetchedAt", Date.now() - 30 * DAY)).take(50);
+    for (const find of finds) await ctx.db.delete("finds", find._id);
+    if (old.length === 200 || web.length === 200 || finds.length === 50) await ctx.scheduler.runAfter(0, internal.barcodes.forget, {});
     return null;
   },
 });

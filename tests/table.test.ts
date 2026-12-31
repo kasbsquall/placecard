@@ -1,4 +1,5 @@
 import rateLimiter from "@convex-dev/rate-limiter/test";
+import workpool from "@convex-dev/workpool/test";
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { recipeIn } from "../convex/lib/recipe";
@@ -11,6 +12,7 @@ const key = (n: number) => `${n}`.padStart(8, "0") + "-0000-4000-8000-0000000000
 function backend() {
   const t = convexTest(schema, modules);
   rateLimiter.register(t);
+  workpool.register(t, "warnings");
   return t;
 }
 
@@ -333,7 +335,6 @@ describe("voice", () => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
-  const audio = new ArrayBuffer(2000);
   const answer = (body: object, status = 200) => {
     const fetch = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify(body), { status }));
     vi.stubGlobal("fetch", fetch);
@@ -341,30 +342,25 @@ describe("voice", () => {
     return fetch;
   };
 
-  test("spoken words follow the same rules as typed ones, with this table's ingredients as hints", async () => {
-    const { t, k, dish } = await sample();
-    const fetch = answer({ text: "I swapped the breadcrumbs." });
-    const said = await t.action(api.assemblyai.hear, { hostKey: k.hostKey, audio, type: "audio/webm;codecs=opus" });
-    expect(said).toMatchObject({ words: "I swapped the breadcrumbs.", heard: { kind: "swapped" } });
-    expect((await dish("Green beans")).onHold).toBe(true);
-    const config = (fetch.mock.calls[0][1].body as FormData).get("config") as Blob;
-    expect(JSON.parse(await config.text()).keyterms_prompt).toContain("breadcrumbs");
-  });
-  test("a wrong link, a wrong format or a long recording never reaches AssemblyAI", async () => {
+  test("the browser gets a token for speech to text only, and this table's words as hints", async () => {
     const { t, k } = await sample();
-    const fetch = answer({ text: "x" });
-    await expect(t.action(api.assemblyai.hear, { hostKey: k.inviteKey, audio, type: "audio/webm" })).rejects.toThrow("link is wrong");
-    await expect(t.action(api.assemblyai.hear, { hostKey: k.hostKey, audio, type: "text/html" })).rejects.toThrow("Type it instead");
-    await expect(t.action(api.assemblyai.hear, { hostKey: k.hostKey, audio: new ArrayBuffer(500_000), type: "audio/webm" })).rejects.toThrow("long one");
-    expect(fetch).not.toHaveBeenCalled();
+    const fetch = answer({ token: "short-lived" });
+    const { url, seconds } = await t.action(api.assemblyai.listen, { hostKey: k.hostKey });
+    const query = new URL(url).searchParams;
+    expect(new URL(url).host).toBe("streaming.assemblyai.com");
+    expect(query.get("token")).toBe("short-lived");
+    expect(JSON.parse(query.get("keyterms_prompt")!)).toEqual(expect.arrayContaining(["Maya", "breadcrumbs"]));
+    const asked = JSON.parse(fetch.mock.calls[0][1].body as string);
+    expect(asked).toMatchObject({ product: "streaming", expires_in_seconds: 60, max_session_duration_seconds: seconds });
+    expect(Object.values(asked.access)).toEqual(Array(5).fill({ enabled: false }));
+    expect(url).not.toContain("test");
   });
-  test("a failure or silence changes nothing", async () => {
-    const { t, k, dish } = await sample();
+  test("a wrong link never reaches AssemblyAI, and a failure says to type", async () => {
+    const { t, k } = await sample();
+    const fetch = answer({}, 503);
+    await expect(t.action(api.assemblyai.listen, { hostKey: k.inviteKey })).rejects.toThrow("link is wrong");
+    expect(fetch).not.toHaveBeenCalled();
     vi.spyOn(console, "error").mockImplementation(() => {});
-    answer({}, 503);
-    await expect(t.action(api.assemblyai.hear, { hostKey: k.hostKey, audio, type: "audio/mp4" })).rejects.toThrow("Type it instead");
-    answer({ text: " " });
-    await expect(t.action(api.assemblyai.hear, { hostKey: k.hostKey, audio, type: "audio/mp4" })).rejects.toThrow("didn't hear any words");
-    expect((await dish("Green beans")).onHold).toBe(false);
+    await expect(t.action(api.assemblyai.listen, { hostKey: k.hostKey })).rejects.toThrow("Type it instead");
   });
 });

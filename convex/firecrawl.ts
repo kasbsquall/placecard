@@ -2,7 +2,8 @@ import { ConvexError, v } from "convex/values";
 import { action, internalAction, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { linesOnPage, recipeFrom, recipeIn, type Recipe } from "./lib/recipe";
-import { labelFor, type Page } from "./lib/webLabel";
+import { report } from "./lib/report";
+import { isAbout, labelFor, labelOn, type Page } from "./lib/webLabel";
 import { lookup } from "./schema";
 
 const TIMEOUT = 30_000;
@@ -38,9 +39,37 @@ export const findLabel = internalAction({
       });
       label = labelFor(product, replaced, web.map((p) => ({ url: p.url ?? "", title: p.title ?? "", markdown: p.markdown ?? "" })));
     } catch (error) {
-      console.error("label search", error instanceof Error ? error.message : "failed");
+      await report("label search", error);
     }
     await ctx.runMutation(internal.firecrawl.suggest, { swapped, lookup: label ? { state: "found", search, ...label } : { state: "none" } });
+    return null;
+  },
+});
+
+/**
+ * Looks for something else the whole table can be checked against. Two searches run side by side,
+ * and every page they bring goes through the same reader as a pack. Nothing here decides who can eat what.
+ */
+export const findOthers = internalAction({
+  args: { findId: v.id("finds"), kind: v.string(), avoids: v.array(v.string()) },
+  returns: v.null(),
+  handler: async (ctx, { findId, kind, avoids }) => {
+    const queries = [`allergy friendly ${kind} free from top allergens ingredients list`, `buy ${kind} without ${avoids.slice(0, 8).join(" ")} product ingredients`];
+    await Promise.all(queries.map(async (query) => {
+      try {
+        const { web = [] } = await firecrawl<{ web?: Partial<Page>[] }>("search", {
+          query, limit: 6, sources: ["web"], country: "US", scrapeOptions: { formats: ["markdown"], onlyMainContent: false },
+        });
+        const labels = web.flatMap(({ url = "", title = "", markdown = "" }) => {
+          const text = isAbout(kind, { url, title }) ? labelOn(markdown) : null;
+          return text ? [{ url, title: title.slice(0, 120), text }] : [];
+        });
+        await ctx.runMutation(internal.finds.land, { findId, pages: web.length, labels });
+      } catch (error) {
+        await report("find", error);
+      }
+    }));
+    await ctx.runMutation(internal.finds.finish, { findId });
     return null;
   },
 });
@@ -81,7 +110,7 @@ export const readRecipe = action({
         recipe = linesOnPage(lines, markdown ?? "") ? recipeFrom(json?.name ?? "", lines) : null;
       }
     } catch (error) {
-      console.error("recipe", error instanceof Error ? error.message : "failed");
+      await report("recipe", error);
       throw new ConvexError("We couldn't open that page. Type the ingredients instead.");
     }
     if (!recipe) throw new ConvexError("We couldn't find an ingredient list on that page. Type it instead.");

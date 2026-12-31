@@ -20,8 +20,8 @@ test("126 ways a guest writes an allergy, 1 missed: a typo", () => {
   expect(missed(cases.typed)).toEqual(["penuts | peanuts"]);
 });
 
-test("137 lookalikes, 120 left alone; the rest are flagged to be careful", () => {
-  expect([cases.lookalikes.length, cases.lookalikes.filter((c) => !flags(c)).length]).toEqual([137, 120]);
+test("137 lookalikes, 122 left alone; the rest are flagged to be careful", () => {
+  expect([cases.lookalikes.length, cases.lookalikes.filter((c) => !flags(c)).length]).toEqual([137, 122]);
 });
 
 test("41 product pages, no warning lost", () => {

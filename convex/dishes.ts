@@ -73,6 +73,7 @@ export const undoSwap = mutation({
       text: ingredient.previousText,
       swaps: (ingredient.swaps ?? 0) + 1,
       previousName: undefined,
+      swappedAt: undefined,
       lookup: undefined,
       previousText: undefined,
     });

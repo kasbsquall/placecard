@@ -1,3 +1,4 @@
+import { tell } from "../lib/trouble";
 import { Component, useEffect, useState, type ReactNode } from "react";
 
 const SLOW = 8000;
@@ -31,6 +32,9 @@ export class Trouble extends Component<{ children: ReactNode }, { failed: boolea
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    tell(error);
   }
   render() {
     if (!this.state.failed) return this.props.children;

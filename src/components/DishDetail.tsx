@@ -1,4 +1,4 @@
-import { ArrowsLeftRightIcon, CheckIcon, EyeSlashIcon } from "@phosphor-icons/react";
+import { ArrowsLeftRightIcon, CheckIcon, EyeSlashIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useMutation } from "convex/react";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
@@ -9,8 +9,8 @@ import { clearFor, explain, list, sawIt } from "../lib/talk";
 import type { Dish, Guest } from "../lib/types";
 import { Quotes } from "./Quotes";
 
-export function DishDetail({ hostKey, dish, guests, onRead, onSwapped }: {
-  hostKey: string; dish: Dish; guests: Guest[]; onRead: (id: Id<"ingredients">) => void; onSwapped: () => void;
+export function DishDetail({ hostKey, dish, guests, onRead, onSwapped, onFind }: {
+  hostKey: string; dish: Dish; guests: Guest[]; onRead: (id: Id<"ingredients">) => void; onSwapped: () => void; onFind: (id: Id<"ingredients">) => void;
 }) {
   const swap = useMutation(api.dishes.swap);
   const [changing, setChanging] = useState<Id<"ingredients">>();
@@ -43,6 +43,9 @@ export function DishDetail({ hostKey, dish, guests, onRead, onSwapped }: {
               <div>
                 <strong>{i.name}</strong>
                 {i.text === null ? <span>Label not read</span> : i.text !== i.name && <span>{i.text}</span>}
+                {i.text !== null && changing !== i.id && dish.answers.some((a) => !a.expired && a.hits.some((h) => h.ingredientId === i.id)) && (
+                  <button type="button" className="text-button" onClick={() => onFind(i.id)}><MagnifyingGlassIcon weight="light" size={18} aria-hidden /> Find {i.kind} for this table</button>
+                )}
                 {changing === i.id && (
                   <form className="swap-form" onSubmit={submit}>
                     <label className="field">What are you using instead?

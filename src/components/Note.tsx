@@ -1,23 +1,29 @@
-import { MicrophoneIcon, StopIcon } from "@phosphor-icons/react";
+import { EarIcon, MicrophoneIcon, SpeakerHighIcon } from "@phosphor-icons/react";
 import { useAction, useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import { canRecord, useRecorder } from "../lib/recorder";
-import { play } from "../lib/sound";
+import { parseSwap } from "../../convex/lib/swapSentence";
+import { answerTo, sayAloud } from "../lib/ask";
+import { canListen, useListening } from "../lib/listen";
+import { play, useMuted } from "../lib/sound";
 import { count, explain, siteOf } from "../lib/talk";
 import type { Table } from "../lib/types";
+
+const FIND = /\b(?:find|look for|get)\b.*\b(?:else|another|other|instead|replacement|everyone|table)\b/i;
+const UNDO = /^\W*(?:undo|take (?:that|it) back|never ?mind)\b/i;
 
 type Which = { ids: Id<"ingredients">[]; product: string | null };
 
 /** The paper in the middle of the table: say what changed, then read what replaced it. */
-export function Note({ table, hostKey, onRead, onAdd, onCard }: {
-  table: Table; hostKey: string; onRead: (id: Id<"ingredients">) => void; onAdd: () => void; onCard?: () => void;
+export function Note({ table, hostKey, onRead, onAdd, onFind, onCard }: {
+  table: Table; hostKey: string; onRead: (id: Id<"ingredients">) => void; onAdd: () => void; onFind: (id: Id<"ingredients">) => void; onCard?: () => void;
 }) {
   const say = useMutation(api.dishes.say);
   const swap = useMutation(api.dishes.swap);
-  const hear = useAction(api.assemblyai.hear);
+  const listen = useAction(api.assemblyai.listen);
+  const [muted] = useMuted();
   const undo = useMutation(api.dishes.undoSwap);
   const [sentence, setSentence] = useState("");
   const [which, setWhich] = useState<Which | null>(null);
@@ -25,13 +31,22 @@ export function Note({ table, hostKey, onRead, onAdd, onCard }: {
   const [another, setAnother] = useState(false);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  // The question is kept, not its answer, so what the cook reads changes with the table.
+  const [asked, setAsked] = useState("");
+  const answer = asked && answerTo(table, asked);
 
   const held = table.dishes.filter((d) => d.onHold);
   const last = held.toSorted((a, b) => (b.lastSwap?.at ?? 0) - (a.lastSwap?.at ?? 0))[0];
   // The newest swap in that dish: the title, the label to read and Undo are all about this one.
   const latest = last?.ingredients.find((i) => i.id === last.waitingOn.at(-1));
   const lookup = latest?.lookup;
-  const from = latest?.previousName ?? latest?.name;
+  // "The breadcrumbs", even when a brand had already taken their place.
+  const from = latest?.kind;
+  // The newest swap whose label has been read and names something for someone: the moment to find another.
+  const flagged = table.dishes
+    .flatMap((d) => d.onHold ? [] : d.ingredients.map((i) => ({ dish: d, i, who: d.answers.filter((a) => a.hits.some((h) => h.ingredientId === i.id)).length })))
+    .filter(({ i, who }) => i.swappedAt && i.text !== null && who > 0)
+    .toSorted((a, b) => b.i.swappedAt! - a.i.swappedAt!)[0];
   const view = table.dishes.length === 0 ? "empty" : which ? "which" : last && !another ? "expired" : "ask";
 
   // The button that was just pressed is gone when the paper changes, so focus moves to its new heading.
@@ -58,6 +73,7 @@ export function Note({ table, hostKey, onRead, onAdd, onCard }: {
     setWhich(null);
     setAnother(false);
     setSentence("");
+    setAsked("");
   };
 
   function act(heard: FunctionReturnType<typeof api.dishes.say>) {
@@ -69,23 +85,46 @@ export function Note({ table, hostKey, onRead, onAdd, onCard }: {
     setWhich({ ids: heard.ingredientIds, product: heard.product });
   }
 
-  const tell = (words: string) => run(async () => act(await say({ hostKey, sentence: words })));
+  /** Questions are answered from the table as it stands. Anything else is taken as a change. */
+  const tell = (words: string) => {
+    if (answerTo(table, words)) return setAsked(words);
+    void run(async () => act(await say({ hostKey, sentence: words })));
+  };
 
-  const [hearing, setHearing] = useState(false);
-  const mic = useRecorder(
-    (recording) => run(async () => {
-      setHearing(true);
-      try {
-        const said = await hear({ hostKey, ...recording });
-        setSentence(said.words);
-        act(said.heard);
-      } finally {
-        setHearing(false);
-      }
-    }),
-    () => setMessage("We can't use the microphone. Allow it in your browser, or type it instead."),
+  // While an answer is being read out, the microphone would only hear that.
+  const talking = useRef(false);
+  const heardLive = async (words: string) => {
+    if (talking.current) return;
+    const reply = answerTo(table, words);
+    if (reply) {
+      setAsked(words);
+      if (muted) return;
+      talking.current = true;
+      await sayAloud(reply);
+      setTimeout(() => { talking.current = false; }, 400);
+      return;
+    }
+    if (UNDO.test(words) && latest) return void run(async () => { await undo({ hostKey, ingredientId: latest.id }); });
+    if (FIND.test(words)) {
+      const named = table.dishes.flatMap((d) => d.ingredients).find((i) => words.toLowerCase().includes(i.kind.toLowerCase()) || words.toLowerCase().includes(i.name.toLowerCase()));
+      const target = named ?? flagged?.i;
+      if (target) return onFind(target.id);
+    }
+    // Kitchens are full of talk. Only a sentence about a change to something on this table counts.
+    const change = parseSwap(words, table.dishes.flatMap((d) => d.ingredients).map((i) => ({ id: i.id, name: i.name })));
+    if (change && change.ids.length > 0) void run(async () => act(await say({ hostKey, sentence: words })));
+  };
+  const live = useListening({
+    open: () => listen({ hostKey }),
+    onSentence: (words) => void heardLive(words),
+    onTrouble: (err) => setMessage(err === undefined ? "It stopped listening. Press the microphone to start again."
+      : err instanceof DOMException ? "We can't use the microphone. Allow it in your browser, or type it instead." : explain(err)),
+  });
+  const listening = live.state !== "off";
+  const toggle = () => { if (listening) return live.stop(); setMessage(""); void live.start(); };
+  const mic = canListen() && !listening && (
+    <button type="button" className="text-button" onClick={toggle}><MicrophoneIcon weight="light" size={20} aria-hidden /> Listen while I cook</button>
   );
-  const listening = mic.state === "listening";
 
   const swapPicked = (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,6 +135,7 @@ export function Note({ table, hostKey, onRead, onAdd, onCard }: {
   };
 
   const problem = message && <p className="error" role="alert">{message}</p>;
+  const said = answer && <p className="note-answer" role="status"><SpeakerHighIcon weight="light" size={20} aria-hidden /> <span>{answer}</span></p>;
   const waiting = held.reduce((n, d) => n + d.waitingOn.length, 0);
   const expired = held.reduce((n, d) => n + d.answers.filter((a) => a.expired).length, 0);
 
@@ -117,10 +157,12 @@ export function Note({ table, hostKey, onRead, onAdd, onCard }: {
           <button type="button" className="button" onClick={() => onRead(latest!.id)}>{lookup?.state === "found" ? "Check the label we found" : "Read the new label"}</button>
           {lookup && <p className="note-small">{lookup.state === "looking" ? "Looking for its label online…" : lookup.state === "found" ? `Found on ${siteOf(lookup.url)}. It counts once you compare it with your pack.` : "No label to suggest. Copy it from the pack."}</p>}
           {waiting > 1 && <p className="note-small">{count(waiting, "new label")} to read in {count(held.length, "dish", "dishes")}.</p>}
+          {said}
           {problem}
           <div className="note-more">
             <button type="button" className="text-button" disabled={busy} onClick={() => run(async () => { await undo({ hostKey, ingredientId: latest!.id }); })}>Undo</button>
             <button type="button" className="text-button" onClick={() => setAnother(true)}>Swap something else</button>
+            {mic}
             {onCard && <button type="button" className="text-button to-card" onClick={onCard}>See Maya's card</button>}
           </div>
         </>
@@ -149,24 +191,26 @@ export function Note({ table, hostKey, onRead, onAdd, onCard }: {
         <>
           <form onSubmit={(e) => { e.preventDefault(); void tell(sentence); }}>
             <h1 tabIndex={-1}><label htmlFor="sentence">What did you change?</label></h1>
-            <div className="say">
-              <input id="sentence" value={sentence} onChange={(e) => setSentence(e.target.value)} maxLength={300} autoComplete="off" readOnly={listening || hearing}
-                placeholder={listening ? "Listening…" : hearing ? "Writing it down…" : "I swapped the…"} />
-              {canRecord() && (
-                <button type="button" className={`mic ${listening ? "mic-on" : ""}`} disabled={busy || mic.state === "asking"} aria-label={listening ? "Stop and send" : "Say it instead"}
-                  onClick={() => { if (listening) return mic.stop(); setMessage(""); setSentence(""); void mic.start(); }}>
-                  {listening ? <StopIcon weight="light" size={22} /> : <MicrophoneIcon weight="light" size={22} />}
-                </button>
-              )}
-            </div>
-            {listening && <p className="note-small">Say what you swapped, then press stop. AssemblyAI writes it down. We don't keep the recording.</p>}
+            <input id="sentence" value={sentence} onChange={(e) => setSentence(e.target.value)} maxLength={300} autoComplete="off" placeholder="I swapped the…" />
+            {said}
             {problem}
-            {!listening && <button type="submit" className="button" disabled={busy || !sentence.trim()}>Tell the table</button>}
+            <button type="submit" className="button" disabled={busy || !sentence.trim()}>Tell the table</button>
           </form>
-          {listening ? null : another && last
+          {mic}
+          {another && last
             ? <button type="button" className="text-button" onClick={() => setAnother(false)}>Back to the {from}</button>
+            : flagged ? <button type="button" className="text-button" onClick={() => onFind(flagged.i.id)}>Find {flagged.i.kind} for this table</button>
             : table.sample && <button type="button" className="text-button" disabled={busy} onClick={() => tell("I swapped the breadcrumbs for Progresso Italian Style")}>Try “I swapped the breadcrumbs for Progresso Italian Style”</button>}
         </>
+      )}
+
+      {listening && (
+        <div className="hearing">
+          <EarIcon weight="light" size={22} aria-hidden />
+          <p>{live.words || (live.state === "starting" ? "Opening the microphone…" : table.sample ? "Listening. Say “I swapped the breadcrumbs”, or ask “Can Maya have the salad?”" : "Listening. Say what you swapped, or ask what a guest can have.")}</p>
+          <button type="button" className="text-button" onClick={toggle}>Stop</button>
+          <small>Sound goes to AssemblyAI while this is on, for three minutes at most. We keep none of it.</small>
+        </div>
       )}
     </section>
   );

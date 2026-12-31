@@ -39,6 +39,12 @@ export const LOOKALIKES: Partial<Record<Major, string[]>> = {
   fish: ["vegan worcestershire", "goldfish"],
 };
 
+/**
+ * Foods that usually have wheat, milk, egg or fish in them, and are also sold without. An unread "panko" is
+ * flagged for wheat. Once its label is read, the label says whether there's wheat, and a rice panko isn't.
+ */
+export const USUALLY = /\b(?:panko|(?:bread ?)?crumbs?|bread|crackers?|croutons?|pasta|noodles?|spaghetti|tortillas?|pretzels?|(?:pie|tart) (?:shell|crust)s?|parmesan|cheese|mozzarella|cheddar|feta|butter|margarine|yogh?urt|cream|mayo(?:nnaise)?|caesar|worcestershire)\b/gi;
+
 /** Other names people give the same foods, so "dairy" is checked as milk. */
 export const ALIASES: Record<string, Major[]> = {
   dairy: ["milk"], "dairy products": ["milk"], "milk products": ["milk"], "milk protein": ["milk"], "cow's milk": ["milk"], "cows milk": ["milk"], "cow milk": ["milk"], lactose: ["milk"], casein: ["milk"],

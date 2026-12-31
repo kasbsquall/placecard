@@ -12,8 +12,8 @@ import { Quotes } from "./Quotes";
 const SAMPLE_LABEL = "enriched wheat flour, sesame seeds, whey (milk), salt";
 
 /** Type or paste a label. Once it's read, the same words come back marked, with who they matter to. */
-export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }: {
-  hostKey: string; dish: Dish; ingredient: Ingredient; guests: Guest[]; sample: boolean; onDone: () => void;
+export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone, onFind }: {
+  hostKey: string; dish: Dish; ingredient: Ingredient; guests: Guest[]; sample: boolean; onDone: () => void; onFind: () => void;
 }) {
   const read = useMutation(api.dishes.readLabel);
   const canSample = sample && dish.art === "beans";
@@ -88,8 +88,9 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
             <p>Nothing on this label names what your guests avoid. That covers only the words you gave us.</p>
           )}
           {guests.length > 0 && <p aria-live="polite">{news(dish, guests)}</p>}
-          {ingredient.previousText && <p className="before"><b>Before the swap</b>{ingredient.previousText}</p>}
-          <button type="button" className="button" onClick={onDone}>Back to the table</button>
+          {ingredient.previousText && <Before text={ingredient.previousText} />}
+          {flagged.length > 0 && <button type="button" className="button" onClick={onFind}>Find {ingredient.kind} for this table</button>}
+          <button type="button" className={flagged.length > 0 ? "text-button" : "button"} onClick={onDone}>Back to the table</button>
         </div>
       </div>
     );
@@ -105,7 +106,7 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
         </div>
       </form>
       <div className="reading-side">
-        {ingredient.previousText && <p className="before"><b>Before the swap</b>{ingredient.previousText}</p>}
+        {ingredient.previousText && <Before text={ingredient.previousText} />}
         <p>Copy everything, including any “Contains” line. We only check the words you give us.</p>
         {ingredient.lookup?.state === "looking" && typed === null && <p role="status">Looking for this product's label online…</p>}
         {ingredient.lookup?.state === "none" && typed === null && <p role="status">No label to suggest for this product. Copy it from the pack.</p>}
@@ -128,6 +129,12 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone }:
     </div>
   );
 }
+
+/** The old label, to compare. A long one stays folded so it can't push the buttons away. */
+const Before = ({ text }: { text: string }) =>
+  text.length > 160
+    ? <details className="before"><summary>What it said before the swap</summary><p>{text}</p></details>
+    : <p className="before"><b>Before the swap</b>{text}</p>;
 
 /** Who already has the new answer in front of them, and who still needs telling in person. */
 function news(dish: Dish, guests: Guest[]) {

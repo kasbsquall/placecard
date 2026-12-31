@@ -1,58 +1,58 @@
-import { ConvexError, v, type Infer } from "convex/values";
-import { api, internal } from "./_generated/api";
+import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
 import { action, internalQuery } from "./_generated/server";
-import { heard } from "./dishes";
+import { report } from "./lib/report";
 import { LIMITS } from "./lib/table";
 
-const TRANSCRIBE = "https://sync.assemblyai.com/v1/transcribe";
-/** What phones and laptops record. AssemblyAI takes them as they are. */
-const FORMATS = ["audio/webm", "audio/mp4", "audio/ogg", "audio/wav"];
-const MAX_BYTES = 400_000;
-const TIMEOUT = 12_000;
-
-const typeInstead = (why: string) => new ConvexError(`${why} Type it instead.`);
+const TOKEN = "https://token.assemblyai.com/v1/token";
+const STREAM = "wss://streaming.assemblyai.com/v3/ws";
+const MODEL = "assemblyai-stt-3-7-realtime-agent";
+/** How long one press keeps listening. */
+const SESSION = 180;
 
 /**
- * Hears the cook say what changed. AssemblyAI writes the words down, primed with the ingredients
- * on this table. Then the same plain rules as typing decide what they mean. The recording isn't kept.
+ * Lets the cook's browser stream straight to AssemblyAI while they cook. Our key stays here: the
+ * browser gets a token that opens speech to text only, has a minute to be used and ends by itself.
+ * The words come back live, and the same plain rules as typing decide what they mean.
  */
-export const hear = action({
-  args: { hostKey: v.string(), audio: v.bytes(), type: v.string() },
-  returns: v.object({ words: v.string(), heard }),
-  handler: async (ctx, { hostKey, audio, type }): Promise<{ words: string; heard: Infer<typeof heard> }> => {
-    const format = type.split(";")[0];
-    if (!FORMATS.includes(format)) throw typeInstead("We can't use this browser's recordings.");
-    if (audio.byteLength > MAX_BYTES) throw new ConvexError("That was a long one. Say just what you swapped.");
+export const listen = action({
+  args: { hostKey: v.string() },
+  returns: v.object({ url: v.string(), seconds: v.number() }),
+  handler: async (ctx, { hostKey }) => {
     const key = process.env.ASSEMBLYAI_API_KEY;
-    if (!key) throw typeInstead("Voice isn't available right now.");
-
+    if (!key) throw new ConvexError("Voice isn't available right now. Type it instead.");
     const dinnerId = await ctx.runMutation(internal.limits.spend, { hostKey, on: "voice" });
     const keyterms = await ctx.runQuery(internal.assemblyai.expectedWords, { dinnerId });
-    const form = new FormData();
-    const config = { language_codes: ["en"], prompt: "A home cook says which ingredient they swapped.", keyterms_prompt: keyterms };
-    form.append("config", new Blob([JSON.stringify(config)], { type: "application/json" }));
-    form.append("audio", new Blob([audio], { type: format }), "swap");
-
-    let words = "";
+    let token: string;
     try {
-      const response = await fetch(TRANSCRIBE, {
+      const response = await fetch(TOKEN, {
         method: "POST",
-        headers: { Authorization: key, "X-AAI-Model": "universal-3-6-pro" },
-        body: form,
-        signal: AbortSignal.timeout(TIMEOUT),
+        headers: { Authorization: key, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          product: "streaming", expires_in_seconds: 60, max_session_duration_seconds: SESSION,
+          access: Object.fromEntries(["speech_to_speech", "sync", "dictation", "tts", "llm_gateway"].map((product) => [product, { enabled: false }])),
+        }),
+        signal: AbortSignal.timeout(8_000),
       });
       if (!response.ok) throw new Error(`AssemblyAI answered ${response.status}`);
-      words = ((await response.json()) as { text?: string }).text?.trim().slice(0, 300) ?? "";
+      token = ((await response.json()) as { token: string }).token;
     } catch (error) {
-      console.error("voice", error instanceof Error ? error.message : "failed");
-      throw typeInstead("We couldn't hear that.");
+      await report("voice", error);
+      throw new ConvexError("We couldn't start listening. Type it instead.");
     }
-    if (!words) throw new ConvexError("We didn't hear any words. Try again, closer to the microphone.");
-    return { words, heard: await ctx.runMutation(api.dishes.say, { hostKey, sentence: words }) };
+    const url = new URL(STREAM);
+    url.search = new URLSearchParams({
+      token, speech_model: MODEL, sample_rate: "16000",
+      // The phone sits on the counter, so the model is told to follow the cook and drop the room.
+      voice_focus: "far-field",
+      prompt: "A home cook says which ingredient they swapped, or asks what a dinner guest can eat.",
+      keyterms_prompt: JSON.stringify(keyterms),
+    }).toString();
+    return { url: url.href, seconds: SESSION };
   },
 });
 
-/** The ingredients on this table, and products whose labels cooks have confirmed, so "Kikkoman panko" isn't heard as something else in a loud kitchen. */
+/** This table's guests and ingredients, and products cooks have confirmed, so "Kikkoman panko" isn't heard as something else in a loud kitchen. */
 export const expectedWords = internalQuery({
   args: { dinnerId: v.id("dinners") },
   returns: v.array(v.string()),
@@ -61,7 +61,9 @@ export const expectedWords = internalQuery({
       .query("ingredients")
       .withIndex("by_dinnerId", (q) => q.eq("dinnerId", dinnerId))
       .take(LIMITS.dishes * LIMITS.ingredients);
-    const products = await ctx.db.query("webLabels").withIndex("by_fetchedAt").order("desc").take(30);
-    return [...new Set([...ingredients.map((i) => i.name).slice(0, 70), ...products.map((p) => p.search.replace(/\b[a-z]/g, (c) => c.toUpperCase()))])];
+    const guests = await ctx.db.query("guests").withIndex("by_dinnerId", (q) => q.eq("dinnerId", dinnerId)).take(LIMITS.guests);
+    const products = await ctx.db.query("webLabels").withIndex("by_fetchedAt").order("desc").take(25);
+    const words = [...guests.map((g) => g.name), ...ingredients.map((i) => i.name).slice(0, 60), ...products.map((p) => p.search.replace(/\b[a-z]/g, (c) => c.toUpperCase()))];
+    return [...new Set(words)].filter((w) => w.length <= 50).slice(0, 95);
   },
 });

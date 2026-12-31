@@ -1,0 +1,170 @@
+import rateLimiter from "@convex-dev/rate-limiter/test";
+import workpool from "@convex-dev/workpool/test";
+import { convexTest } from "convex-test";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { api, internal } from "../convex/_generated/api";
+import { answerFor, findIn } from "../convex/lib/reading";
+import { isAbout, productName } from "../convex/lib/webLabel";
+import schema from "../convex/schema";
+
+const modules = import.meta.glob("../convex/**/*.ts");
+const key = (n: number) => `${n}`.padStart(8, "0") + "-0000-4000-8000-000000000000";
+
+async function sample(n = 1, t = convexTest(schema, modules)) {
+  if (n === 1) {
+    rateLimiter.register(t);
+    workpool.register(t, "warnings");
+  }
+  const k = { hostKey: key(n), inviteKey: key(n + 1), guestKey: key(n + 2) };
+  await t.mutation(api.dinners.createSample, k);
+  const dish = async () => (await t.query(api.dinners.table, { hostKey: k.hostKey }))!.dishes.find((d) => d.name === "Green beans")!;
+  const crumbs = (await dish()).ingredients.find((i) => i.name === "breadcrumbs")!;
+  const at = { hostKey: k.hostKey, ingredientId: crumbs.id };
+  return { t, k, dish, at };
+}
+
+const page = (title: string, list: string, url: string) => ({ url, title, markdown: `# ${title}\n\nIngredients: ${list}\n\nNutrition facts` });
+const WEB = [
+  page("Plain Rice Panko", "rice flour, xanthan gum, salt", "https://plain.example/panko"),
+  page("Gluten Free Bread Crumbs", "rice flour, egg whites, salt", "https://gf.example/crumbs"),
+  page("Bread Crumbs recipe", "rice flour, salt, sugar", "https://blog.example/recipe"),
+  page("Rice Noodles", "rice flour, water, salt", "https://noodles.example/rice"),
+];
+let calls = 0;
+beforeEach(() => {
+  vi.useFakeTimers();
+  calls = 0;
+  process.env.VAPID_PUBLIC_KEY = "public";
+  vi.stubGlobal("fetch", async () => (calls += 1, Response.json({ data: { web: WEB } })));
+});
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+describe("finding one for this table", () => {
+  test("reads each label for every guest and puts the ones nobody is flagged for first", async () => {
+    const { t, at } = await sample();
+    expect(await t.query(api.finds.of, at)).toBeNull();
+    await t.mutation(api.finds.start, at);
+    expect(await t.query(api.finds.of, at)).toMatchObject({ kind: "breadcrumbs", done: false, options: [] });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const find = (await t.query(api.finds.of, at))!;
+    expect(find).toMatchObject({ done: true, pages: 8, guests: 5 });
+    expect(find.options.map((o) => [o.name, o.flagged.map((f) => `${f.name}: ${f.hits[0].quote}`)])).toEqual([
+      ["Plain Rice Panko", []],
+      ["Gluten Free Bread Crumbs", ["Jo: egg whites"]],
+    ]);
+  });
+
+  test("another table asking for the same thing shares it, and pays nothing", async () => {
+    const { t, at } = await sample();
+    await t.mutation(api.finds.start, at);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const other = await sample(10, t);
+    await t.mutation(api.finds.start, other.at);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    expect(calls).toBe(2);
+    expect((await t.query(api.finds.of, other.at))!.options).toHaveLength(2);
+  });
+
+  test("picking one is a swap: answers expire, and it waits for the real pack", async () => {
+    const { t, k, dish, at } = await sample();
+    await t.mutation(api.finds.start, at);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    await t.mutation(api.finds.use, { ...at, url: "https://plain.example/panko" });
+    const held = await dish();
+    expect(held.onHold).toBe(true);
+    expect(held.answers.every((a) => a.expired)).toBe(true);
+    const crumbs = held.ingredients.find((i) => i.id === at.ingredientId)!;
+    expect(crumbs).toMatchObject({ name: "Plain Rice Panko", text: null, lookup: { state: "found", url: "https://plain.example/panko" } });
+    await t.mutation(api.dishes.readLabel, { ...at, swaps: crumbs.swaps, text: "rice flour, xanthan gum, salt" });
+    expect((await dish()).answers.every((a) => a.status === "not_found" && !a.expired)).toBe(true);
+    // Still looking for breadcrumbs, whatever brand is there now.
+    expect((await t.query(api.finds.of, { hostKey: k.hostKey, ingredientId: at.ingredientId }))!.kind).toBe("breadcrumbs");
+  });
+
+  test("a new guest changes what counts, so the old search is let go", async () => {
+    const { t, k, at } = await sample();
+    await t.mutation(api.finds.start, at);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    await t.mutation(api.guests.join, { inviteKey: k.inviteKey, guestKey: key(99), name: "Rui", avoids: ["rice"] });
+    expect(await t.query(api.finds.of, at)).toBeNull();
+    await expect(t.mutation(api.finds.use, { ...at, url: "https://plain.example/panko" })).rejects.toThrow("out of date");
+  });
+
+  test("another table's link can't look or pick", async () => {
+    const { t, at } = await sample();
+    const other = await sample(10, t);
+    const wrong = { hostKey: other.k.hostKey, ingredientId: at.ingredientId };
+    expect(await t.query(api.finds.of, wrong)).toBeNull();
+    await expect(t.mutation(api.finds.start, wrong)).rejects.toThrow("isn't on this table");
+  });
+});
+
+describe("ringing a closed phone", () => {
+  const phone = { endpoint: "https://fcm.googleapis.com/fcm/send/abc", p256dh: "p", auth: "a" };
+  const queued = (t: Awaited<ReturnType<typeof sample>>["t"]) => t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).filter((f) => f.name.includes("phones")).length);
+
+  test("a swap queues a warning only when a phone asked for one", async () => {
+    const { t, k } = await sample();
+    await t.mutation(api.dishes.say, { hostKey: k.hostKey, sentence: "I swapped the breadcrumbs" });
+    expect(await queued(t)).toBe(0);
+    await t.mutation(api.phones.add, { guestKey: k.guestKey, ...phone });
+    await t.mutation(api.dishes.say, { hostKey: k.hostKey, sentence: "I swapped the parmesan" });
+    expect(await queued(t)).toBeGreaterThan(0);
+  });
+
+  test("a card shown beside the table doesn't count for a guest whose phone asked", async () => {
+    const { t, k, dish } = await sample();
+    const seen = async () => (await dish()).answers.filter((a) => a.seen).length;
+    const { id } = await dish();
+    await t.mutation(api.guests.seen, { guestKey: k.guestKey, beside: true, dishes: [{ id, version: 1 }] });
+    expect(await seen()).toBe(1);
+    await t.mutation(api.phones.add, { guestKey: k.guestKey, ...phone });
+    await t.mutation(api.dishes.say, { hostKey: k.hostKey, sentence: "I swapped the breadcrumbs" });
+    await t.mutation(api.guests.seen, { guestKey: k.guestKey, beside: true, dishes: [{ id, version: 2 }] });
+    expect(await seen()).toBe(0);
+    await t.mutation(api.guests.seen, { guestKey: k.guestKey, dishes: [{ id, version: 2 }] });
+    expect(await seen()).toBe(1);
+  });
+
+  test("an open card that already shows the news isn't rung", async () => {
+    const { t, k, dish } = await sample();
+    await t.mutation(api.phones.add, { guestKey: k.guestKey, ...phone });
+    await t.mutation(api.dishes.say, { hostKey: k.hostKey, sentence: "I swapped the breadcrumbs" });
+    const { id } = await dish();
+    const version = 2;
+    await t.mutation(api.guests.seen, { guestKey: k.guestKey, dishes: [{ id, version }] });
+    // Without a push service in the test, a queued warning would be the only write to the pool.
+    await t.mutation(internal.phones.ring, { dishId: id, version });
+    expect(calls).toBe(0);
+  });
+
+  test("only real push services are written to", async () => {
+    const { t, k } = await sample();
+    for (const endpoint of ["https://evil.example/x", "http://fcm.googleapis.com/x", "https://fcm.googleapis.com.evil.example/x", "nonsense"]) {
+      await expect(t.mutation(api.phones.add, { guestKey: k.guestKey, ...phone, endpoint })).rejects.toThrow("can't be warned");
+    }
+  });
+});
+
+describe("what a page says it leaves out", () => {
+  const ALL = "Contains: All our products are FREE FROM GLUTEN, WHEAT, DAIRY, CASEIN, TREE NUTS, PEANUTS, SOY, SESAME, FISH, SHELLFISH, BHA.";
+  test.each(["wheat", "milk", "tree nuts", "peanuts", "soy", "sesame", "fish", "shellfish"])("a free-from list doesn't flag %s", (food) => expect(findIn(ALL, food)).toEqual([]));
+  test.each([
+    ["free from soy, wheat flour, salt", "wheat"], ["Free from gluten. Contains milk.", "milk"], ["free from nuts but may contain sesame", "sesame"],
+    ["free of artificial colors, milk", "milk"], ["free from egg whites", "eggs"], ["Free from gluten, contains fish", "fish"], ["not free from milk protein", "milk"],
+  ])("anything past the claim still counts: %s", (text, food) => expect(findIn(text, food).length).toBeGreaterThan(0));
+});
+
+test.each([
+  ["wheat", "rice panko", "rice flour, salt", "not_found"], ["wheat", "panko", undefined, "found"], ["wheat", "panko", "wheat flour, salt", "found"],
+  ["wheat", "wheat crackers", "corn, salt", "found"], ["milk", "vegan parmesan", "potato starch, palm oil", "not_found"], ["milk", "butter", "cream, salt", "found"],
+  ["peanuts", "peanut noodles", "rice, salt", "found"], ["parmesan", "parmesan", "potato starch, salt", "found"],
+])("%s in %s, with the label %s: %s", (avoid, name, text, status) => expect(answerFor([avoid], [{ id: 1, name, text }]).status).toBe(status));
+
+test("names the product without the shop", () => {
+  expect(productName("Real Panko Original | Aleia's Gluten Free Foods", "https://aleias.com/x")).toBe("Aleia's Real Panko Original");
+  expect(productName("Ian's Italian Gluten Free Bread Crumbs | Shipt", "https://shipt.com/x")).toBe("Ian's Italian Gluten Free Bread Crumbs");
+  expect(productName("Gluten Free Breadcrumbs 430g | Little Farms", "https://littlefarms.com/x")).toBe("Gluten Free Breadcrumbs 430g");
+  expect(isAbout("breadcrumbs", { title: "Panko, 8 oz", url: "https://a.example/p" })).toBe(true);
+  expect(isAbout("breadcrumbs", { title: "How to make panko: a recipe", url: "https://a.example/p" })).toBe(false);
+});

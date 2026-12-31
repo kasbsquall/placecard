@@ -68,6 +68,8 @@ export default defineSchema({
     // The last product that was read, to compare with the new one or to go back to.
     previousName: v.optional(v.string()),
     previousText: v.optional(v.string()),
+    // What it was before any swap: "breadcrumbs", even once a brand has taken its place.
+    kind: v.optional(v.string()),
     // Only a suggestion: it counts for nothing until the cook checks it against the pack.
     lookup: v.optional(lookup),
   })
@@ -95,6 +97,29 @@ export default defineSchema({
   })
     .index("by_search", ["search"])
     .index("by_fetchedAt", ["fetchedAt"]),
+
+  // A search for something else to use: every label Firecrawl brought back, as it stood on the page.
+  // It holds the foods to avoid and no names, and any table asking for the same thing shares it for a month.
+  finds: defineTable({
+    search: v.string(),
+    done: v.boolean(),
+    pages: v.number(),
+    options: v.array(v.object({ title: v.string(), url: v.string(), text: v.string() })),
+    fetchedAt: v.number(),
+  })
+    .index("by_search", ["search"])
+    .index("by_fetchedAt", ["fetchedAt"]),
+
+  // Phones a guest asked us to ring when an answer expires while their card is closed.
+  phones: defineTable({
+    dinnerId: v.id("dinners"),
+    guestId: v.id("guests"),
+    endpoint: v.string(),
+    p256dh: v.string(),
+    auth: v.string(),
+  })
+    .index("by_dinnerId", ["dinnerId"])
+    .index("by_guestId", ["guestId"]),
 
   answers: defineTable({
     dinnerId: v.id("dinners"),

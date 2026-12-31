@@ -81,7 +81,7 @@ export const table = query({
         lastSwap: dish.lastSwap ?? null,
         ingredients: ingredients
           .filter((i) => i.dishId === dish._id)
-          .map(({ _id, name, text, swaps, previousName, previousText, lookup }) => ({ id: _id, lookup: lookup ?? null, name, text: text ?? null, swaps: swaps ?? 0, previousName: previousName ?? null, previousText: previousText ?? null })),
+          .map(({ _id, name, text, swaps, kind, swappedAt, previousName, previousText, lookup }) => ({ id: _id, kind: kind ?? name, swappedAt: swappedAt ?? null, lookup: lookup ?? null, name, text: text ?? null, swaps: swaps ?? 0, previousName: previousName ?? null, previousText: previousText ?? null })),
         answers: answers
           .filter((a) => a.dishId === dish._id)
           .map((a) => ({
@@ -119,7 +119,7 @@ export const clearFinished = internalMutation({
     const dinner = await ctx.db.query("dinners").withIndex("by_expiresAt", (q) => q.lt("expiresAt", Date.now())).first();
     if (!dinner) return null;
     await ctx.scheduler.runAfter(0, internal.dinners.clearFinished, {});
-    for (const table of ["answers", "ingredients", "dishes", "guests"] as const) {
+    for (const table of ["answers", "phones", "ingredients", "dishes", "guests"] as const) {
       const rows = await ctx.db.query(table).withIndex("by_dinnerId", (q) => q.eq("dinnerId", dinner._id)).take(BATCH);
       for (const row of rows) await ctx.db.delete(table, row._id);
       if (rows.length > 0) return null;
