@@ -4,6 +4,8 @@ You swapped the breadcrumbs. Maya's answer just expired.
 
 **Try it: https://basic-pigeon-234.convex.site** (no account, the sample dinner is one click)
 
+Watch it in 92 seconds: https://youtu.be/OhxwpdVtBJo
+
 Placecard is a live table for dinners with food allergies. Guests say what they can't eat. The cook adds dishes and reads labels. Each answer quotes the exact words that caused it.
 
 When an ingredient changes, every answer for that dish expires on every guest's phone, even with the card closed. The dish stays on hold until someone reads the new label. If the new label names something, Placecard looks for a product that names nothing for anyone at the table.

@@ -4,6 +4,7 @@
 - **Event:** Build Break
 - **What it does:** Maya checked, and the green beans were fine. Then you swapped the breadcrumbs. Placecard is a live table for dinners with food allergies: every answer quotes the label it came from, and it's only good for that pack. Change one ingredient and those answers expire on every guest's phone at once, even a phone with the card closed. Then the app finds the new label, and if it names something, looks for a product that names nothing for anyone at the table.
 - **Live app:** https://basic-pigeon-234.convex.site
+- **Video (92 s):** https://youtu.be/OhxwpdVtBJo
 - **Repo:** https://github.com/kasbsquall/placecard
 - **Frontend:** Convex static hosting
 - **Convex deployment:** https://basic-pigeon-234.convex.cloud
