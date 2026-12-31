@@ -34,6 +34,8 @@ export function useListening({ open, onSentence, onTrouble }: {
     setState("starting");
     const undo: (() => void)[] = [];
     const end = () => undo.splice(0).forEach((step) => step());
+    // From the first moment, so Stop also closes a microphone that is still opening.
+    close.current = end;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
       undo.push(() => stream.getTracks().forEach((track) => track.stop()));
@@ -54,7 +56,6 @@ export function useListening({ open, onSentence, onTrouble }: {
       });
       const limit = setTimeout(stop, seconds * 1000);
       undo.push(() => clearTimeout(limit));
-      close.current = end;
       node.port.onmessage = ({ data }) => { if (socket.readyState === WebSocket.OPEN) socket.send(data.block); };
       socket.onopen = () => {
         context.createMediaStreamSource(stream).connect(node);

@@ -15,7 +15,7 @@ export const SAMPLE_DISHES: { name: string; art: string; ingredients: { name: st
     name: "Green beans",
     art: "beans",
     ingredients: [
-      { name: "breadcrumbs", text: "wheat flour, water, yeast, salt" },
+      { name: "breadcrumbs", text: "rice flour, water, yeast, salt" },
       ...fresh("green beans", "garlic", "olive oil"),
     ],
   },

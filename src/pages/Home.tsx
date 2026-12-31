@@ -84,8 +84,8 @@ export function Home() {
       <div className="home-card">
         <p className="brand">Placecard</p>
         <h1>You swapped the breadcrumbs. Maya's answer just expired.</h1>
-        <p>A live table for dinners with food allergies. Every answer quotes the label it came from. Change one ingredient and those answers expire on every open card until someone reads the new label. If it names something, Placecard finds one the whole table can be checked against.</p>
-        <p className="home-fact"><strong>44%</strong> <span>of pairs: the new pack of breadcrumbs names a major allergen the old one didn't. We compared 83 US labels from Open Food Facts.</span></p>
+        <p>A live table for dinners with food allergies. Every answer quotes the label it came from. Change one ingredient and those answers expire on every guest's phone until someone reads the new pack.</p>
+        <p className="home-fact"><strong>44%</strong> <span>of the time, swapping one pack of breadcrumbs for another brings a major allergen the first pack didn't name. Measured on 83 US labels from Open Food Facts.</span></p>
         {own ? (
           <form onSubmit={mine} className="home-form">
             <label className="field">Dinner <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} required autoFocus placeholder="Friday at ours" /></label>

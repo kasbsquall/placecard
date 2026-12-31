@@ -53,12 +53,14 @@ const without = (text: string, major: Major) =>
 
 /**
  * "FREE FROM GLUTEN, DAIRY, SESAME" lists what isn't there. It counts only where a sentence says so, never in
- * the middle of an ingredient list, and only for the plain names of allergens, one after another. At the first
- * other word it stops, so "free from soy, wheat flour" still flags wheat.
+ * the middle of an ingredient list, and only when the whole claim is plain names of allergens up to its period.
+ * "Free from soy, wheat flour" and "we cannot guarantee it is free from milk" still flag.
  */
-const ALLERGEN = "(?:gluten|cereals?|wheat|dairy|milk|casein|lactose|(?:tree ?)?nuts?|peanuts?|soya?|soybeans?|sesame(?: seeds?)?|fish|shellfish|crustaceans?|molluscs?|eggs?|mustard|corn|celery|lupine?|sulphites?|sulfites?|sulfits|sulfur dioxide)(?: and (?:its|their) deriv(?:ates?|atives?))?(?! ?(?!(?:and|or)\\b)(?:\\p{L}|\\())";
-const FREE_FROM = new RegExp(`(?<=(?:^|[.:!])\\s*|\\b(?:is|are|facility) )free (?:from|of):? ${ALLERGEN}(?:(?:, ?(?:and |or |& )?| and | or | & )${ALLERGEN})*`, "gimu");
-const claims = (text: string) => text.replace(FREE_FROM, (m) => "\u0000".repeat(m.length));
+const ALLERGEN = "(?:gluten|cereals?|wheat|dairy|milk|casein|lactose|(?:tree ?)?nuts?|peanuts?|soya?|soybeans?|sesame(?: seeds?)?|fish|shellfish|crustaceans?|molluscs?|eggs?|mustard|corn|celery|lupine?|sulphites?|sulfites?|sulfits|sulfur dioxide|bh[at]|msg|gmos?|preservatives)(?: and (?:its|their) deriv(?:ates?|atives?))?(?! ?(?!(?:and|or)\\b)(?:\\p{L}|\\())";
+const FREE_FROM = new RegExp(`(?<=(?:^|[.:!])\\s*|\\b(?:is|are|facility) )free (?:from|of):? ${ALLERGEN}(?:(?:, ?(?:and |or |& )?|/| and | or | & )${ALLERGEN})*(?=\\s*(?:[.!;)]|\n|$))`, "giu");
+const DENIED = /\b(?:not?|none|never|cannot|without|neither|nor|unless|if|whether|\w+n't)\b/i;
+const claims = (text: string) =>
+  text.replace(FREE_FROM, (m, at: number) => (DENIED.test(text.slice(0, at).split(/[.!\n]/).at(-1) ?? "") ? m : "\u0000".repeat(m.length)));
 
 /** The foods a longer phrase names: "roasted almonds" has to find almonds. */
 const foodsInside = (phrase: string) =>

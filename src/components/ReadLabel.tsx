@@ -111,7 +111,7 @@ export function ReadLabel({ hostKey, dish, ingredient, guests, sample, onDone, o
         {ingredient.lookup?.state === "looking" && typed === null && <p role="status">Looking for this product's label online…</p>}
         {ingredient.lookup?.state === "none" && typed === null && <p role="status">No label to suggest for this product. Copy it from the pack.</p>}
         {web && (
-          <p role="status">Firecrawl found this on <a href={web.url} target="_blank" rel="noreferrer">{siteOf(web.url)}</a>, under “{web.title}”. Makers change recipes. Check the whole list and the “Contains” line against your pack. <button type="button" className="text-button" onClick={() => setText("")}>This isn't my pack</button></p>
+          <p role="status">{web.url.includes("openfoodfacts.org") ? "Your barcode matched this on" : "Firecrawl found this on"} <a href={web.url} target="_blank" rel="noreferrer">{siteOf(web.url)}</a>, under “{web.title}”. Makers change recipes. Check the whole list and the “Contains” line against your pack. <button type="button" className="text-button" onClick={() => setText("")}>This isn't my pack</button></p>
         )}
         {found && (
           <p role="status"><b>{found.name}</b>, from Open Food Facts{found.updatedAt > 0 && `, last edited ${dayOf(found.updatedAt)}`}. People type these in, and recipes change. Check every word against your pack first.</p>

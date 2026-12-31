@@ -16,9 +16,10 @@ export const limits = new RateLimiter(components.rateLimiter, {
   allLabel: { kind: "token bucket", rate: 40, period: 24 * HOUR, capacity: 25 },
   // Finding something else reads up to 12 pages, so it gets the smallest allowance. Shared results cost nothing.
   find: { kind: "token bucket", rate: 3, period: MINUTE, capacity: 3 },
-  allFind: { kind: "token bucket", rate: 25, period: 24 * HOUR, capacity: 25 },
+  allFind: { kind: "token bucket", rate: 40, period: 24 * HOUR, capacity: 40 },
   voice: { kind: "token bucket", rate: 6, period: MINUTE, capacity: 4 },
   allVoice: { kind: "token bucket", rate: 60, period: HOUR, capacity: 30 },
+  dayVoice: { kind: "token bucket", rate: 200, period: 24 * HOUR, capacity: 200 },
   recipe: { kind: "token bucket", rate: 4, period: MINUTE, capacity: 4 },
   allRecipe: { kind: "token bucket", rate: 150, period: 24 * HOUR, capacity: 60 },
   barcode: { kind: "token bucket", rate: 10, period: MINUTE, capacity: 8 },
@@ -46,6 +47,7 @@ export const spend = internalMutation({
     await limits.limit(ctx, on, { key: dinner._id, throws: true });
     // A label we already keep costs the other company nothing.
     if (!saved) await limits.limit(ctx, WHOLE[on], { throws: true });
+    if (on === "voice") await limits.limit(ctx, "dayVoice", { throws: true });
     return dinner._id;
   },
 });

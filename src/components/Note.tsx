@@ -1,4 +1,4 @@
-import { EarIcon, MicrophoneIcon, SpeakerHighIcon } from "@phosphor-icons/react";
+import { BarcodeIcon, EarIcon, MicrophoneIcon, SpeakerHighIcon } from "@phosphor-icons/react";
 import { useAction, useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useEffect, useRef, useState } from "react";
@@ -11,14 +11,15 @@ import { play, useMuted } from "../lib/sound";
 import { count, explain, siteOf } from "../lib/talk";
 import type { Table } from "../lib/types";
 
-const FIND = /\b(?:find|look for|get)\b.*\b(?:else|another|other|instead|replacement|everyone|table)\b/i;
-const UNDO = /^\W*(?:undo|take (?:that|it) back|never ?mind)\b/i;
+// Said to the app and to nobody else in the room: the whole sentence has to be the command.
+const FIND = /^\W*(?:please )?(?:find|look for) .*\b(?:else|another|other|instead|replacement|for (?:everyone|this table|the table))\b/i;
+const UNDO = /^\W*(?:(?:can|could) you |please )?undo(?: (?:that|it|the swap|the last swap))?(?: please)?\W*$/i;
 
 type Which = { ids: Id<"ingredients">[]; product: string | null };
 
 /** The paper in the middle of the table: say what changed, then read what replaced it. */
-export function Note({ table, hostKey, onRead, onAdd, onFind, onCard }: {
-  table: Table; hostKey: string; onRead: (id: Id<"ingredients">) => void; onAdd: () => void; onFind: (id: Id<"ingredients">) => void; onCard?: () => void;
+export function Note({ table, hostKey, onRead, onAdd, onFind, onScan, onCard }: {
+  table: Table; hostKey: string; onRead: (id: Id<"ingredients">) => void; onAdd: () => void; onFind: (id: Id<"ingredients">) => void; onScan: () => void; onCard?: () => void;
 }) {
   const say = useMutation(api.dishes.say);
   const swap = useMutation(api.dishes.swap);
@@ -47,7 +48,10 @@ export function Note({ table, hostKey, onRead, onAdd, onFind, onCard }: {
     .flatMap((d) => d.onHold ? [] : d.ingredients.map((i) => ({ dish: d, i, who: d.answers.filter((a) => a.hits.some((h) => h.ingredientId === i.id)).length })))
     .filter(({ i, who }) => i.swappedAt && i.text !== null && who > 0)
     .toSorted((a, b) => b.i.swappedAt! - a.i.swappedAt!)[0];
-  const view = table.dishes.length === 0 ? "empty" : which ? "which" : last && !another ? "expired" : "ask";
+  // A new table has nothing to swap yet. Its first job is reading what's already in the dishes.
+  const toRead = table.sample ? [] : table.dishes.flatMap((d) => d.ingredients).filter((i) => i.text === null);
+  const view = table.dishes.length === 0 ? "empty" : which ? "which" : last && !another ? "expired" : toRead.length > 0 && !another ? "read" : "ask";
+  const asking = answerTo(table, sentence) !== null;
 
   // The button that was just pressed is gone when the paper changes, so focus moves to its new heading.
   const paper = useRef<HTMLElement>(null);
@@ -149,6 +153,15 @@ export function Note({ table, hostKey, onRead, onAdd, onFind, onCard }: {
         </>
       )}
 
+      {view === "read" && (
+        <>
+          <h1 tabIndex={-1}>{count(toRead.length, "label")} to read.</h1>
+          <p className="note-small">Nobody gets an answer about a dish until its labels are read.</p>
+          <button type="button" className="button" onClick={() => onRead(toRead[0].id)}>Read the {toRead[0].name}</button>
+          <div className="note-more"><button type="button" className="text-button" onClick={() => setAnother(true)}>I changed something</button></div>
+        </>
+      )}
+
       {view === "expired" && (
         <>
           <h1 tabIndex={-1}>You swapped the {from}.</h1>
@@ -191,16 +204,21 @@ export function Note({ table, hostKey, onRead, onAdd, onFind, onCard }: {
         <>
           <form onSubmit={(e) => { e.preventDefault(); void tell(sentence); }}>
             <h1 tabIndex={-1}><label htmlFor="sentence">What did you change?</label></h1>
-            <input id="sentence" value={sentence} onChange={(e) => setSentence(e.target.value)} maxLength={300} autoComplete="off" placeholder="I swapped the…" />
+            <input id="sentence" value={sentence} onChange={(e) => setSentence(e.target.value)} maxLength={300} autoComplete="off" placeholder="A swap, or a question" />
             {said}
             {problem}
-            <button type="submit" className="button" disabled={busy || !sentence.trim()}>Tell the table</button>
+            <button type="submit" className="button" disabled={busy || !sentence.trim()}>{asking ? "Ask" : "Tell the table"}</button>
           </form>
-          {mic}
-          {another && last
+          <div className="note-more">
+            {mic}
+            <button type="button" className="text-button" onClick={onScan}><BarcodeIcon weight="light" size={20} aria-hidden /> Scan a pack you open</button>
+          </div>
+          {another && !last && toRead.length > 0
+            ? <button type="button" className="text-button" onClick={() => setAnother(false)}>Back to the labels</button>
+            : another && last
             ? <button type="button" className="text-button" onClick={() => setAnother(false)}>Back to the {from}</button>
             : flagged ? <button type="button" className="text-button" onClick={() => onFind(flagged.i.id)}>Find {flagged.i.kind} for this table</button>
-            : table.sample && <button type="button" className="text-button" disabled={busy} onClick={() => tell("I swapped the breadcrumbs for Progresso Italian Style")}>Try “I swapped the breadcrumbs for Progresso Italian Style”</button>}
+            : table.sample && !said && <button type="button" className="text-button" disabled={busy} onClick={() => tell("I swapped the breadcrumbs for Progresso Italian Style")}>Try “I swapped the breadcrumbs for Progresso Italian Style”</button>}
         </>
       )}
 
@@ -209,7 +227,7 @@ export function Note({ table, hostKey, onRead, onAdd, onFind, onCard }: {
           <EarIcon weight="light" size={22} aria-hidden />
           <p>{live.words || (live.state === "starting" ? "Opening the microphone…" : table.sample ? "Listening. Say “I swapped the breadcrumbs”, or ask “Can Maya have the salad?”" : "Listening. Say what you swapped, or ask what a guest can have.")}</p>
           <button type="button" className="text-button" onClick={toggle}>Stop</button>
-          <small>Sound goes to AssemblyAI while this is on, for three minutes at most. We keep none of it.</small>
+          <small>Sound goes to AssemblyAI while this is on, with the names on this table, for three minutes at most. We keep none of it.</small>
         </div>
       )}
     </section>

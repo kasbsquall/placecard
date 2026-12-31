@@ -64,7 +64,7 @@ export function DishDetail({ hostKey, dish, guests, onRead, onSwapped, onFind }:
           ))}
         </ul>
       </section>
-      <section>
+      {guests.length > 0 && <section>
         <h3>What each guest sees</h3>
         <dl className="who">
           {guests.map((g) => {
@@ -87,7 +87,7 @@ export function DishDetail({ hostKey, dish, guests, onRead, onSwapped, onFind }:
             );
           })}
         </dl>
-      </section>
+      </section>}
     </div>
   );
 }

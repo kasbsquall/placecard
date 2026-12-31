@@ -51,13 +51,11 @@ export const setAvoids = mutation({
 
 /** The guest's own phone says which version of each dish it is showing. Only real changes are written. */
 export const seen = mutation({
-  args: { guestKey: v.string(), beside: v.optional(v.boolean()), dishes: v.array(v.object({ id: v.id("dishes"), version: v.number() })) },
+  args: { guestKey: v.string(), dishes: v.array(v.object({ id: v.id("dishes"), version: v.number() })) },
   returns: v.null(),
   handler: async (ctx, args) => {
     const guest = await ctx.db.query("guests").withIndex("by_guestKey", (q) => q.eq("guestKey", args.guestKey)).unique();
     if (!guest) return null;
-    // The sample shows a card beside the table. Once a real phone has asked for warnings, only that one counts.
-    if (args.beside && (await ctx.db.query("phones").withIndex("by_guestId", (q) => q.eq("guestId", guest._id)).first())) return null;
     const answers = await ctx.db.query("answers").withIndex("by_guestId", (q) => q.eq("guestId", guest._id)).take(LIMITS.dishes);
     const news = answers.filter((a) => args.dishes.some((d) => d.id === a.dishId && d.version > (a.seen ?? 0)));
     if (news.length === 0) return null;

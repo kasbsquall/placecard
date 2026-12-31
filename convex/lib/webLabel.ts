@@ -20,7 +20,7 @@ const WARNING = new RegExp(`^(?:contains\\b(?!:?\\s*(?:\\d|less|one or more))|ma
 /** "Contains 2% or less of: ..." starts like a warning, but it's the end of the list. */
 const SMALL_PRINT = /^contains:?\s*(?:\d+\s*%|less|one or more)/i;
 /** A title such as "Allergen information:", with the foods on the next line. */
-const WARNING_TITLE = /^(?:contains|may contain|allerg\w*(?:\s+(?:info(?:rmation)?|statement|warning|advice))?)\s*:?$/i;
+const WARNING_TITLE = /^(?:contains|may contain|warnings?|allerg\w*(?:\s+(?:info(?:rmation)?|statement|warning|advice))?)\s*:?$/i;
 const STOP = /^(?:nutrition|serving|calories|about \d+ servings|amount|directions|description|related|foods related|fast answers|prep(?:aration)?\b|reviews)/i;
 /** A second list with its own name, still part of the same product. */
 const PART = /^(?:topping|filling|crust|sauce|coating|frosting|icing|glaze|seasoning|dressing|dough|base)\b.{0,20}$/i;
@@ -65,6 +65,9 @@ export function labelOn(markdown: string): string | null {
       list += `\n${lines[next]}`;
       next += 1;
     }
+    // A short line naming a food right under an unfinished list is most likely the rest of it.
+    const under = lines[next] ?? "";
+    if (!/[.!)]$/.test(list) && !WARNING.test(under) && !STOP.test(under) && !HEADING.test(under) && namesFood(under)) return null;
     if (!isWhole(list) || isGlued(list) || FOLDED.test(`${list} ${lines[next] ?? ""}`)) continue;
 
     const warnings = new Set(lines.slice(Math.max(0, i - BEFORE), i).filter((l) => WARNING.test(l) && namesFood(l)));
@@ -92,19 +95,46 @@ export function labelOn(markdown: string): string | null {
   return null;
 }
 
-const SHARED = new RegExp(`\\b(?:may (?:also )?contain|traces of|cross.?conta\\w+|(?:shared|same) (?:equipment|facility|lines?)|(?:equipment|facility|lines?) (?:that|which|shared|with|where)|${MADE} (?:in|on) (?:a |an |the )?(?:equipment|facility|lines?))\\b`, "i");
+const PLACE = "(?:equipment|machinery|facilit(?:y|ies)|(?:production |processing )?lines?|plants?|factor(?:y|ies)|baker(?:y|ies)|kitchens?)";
+const SHARED = new RegExp(`\\b(?:trace(?:s| amounts?)|cross.?conta\\w+|contact with|not suitable for|guarantee|allerg(?:y|ies|ic|ens?)(?![- ]friendly)|(?:shared|same) (?:\\w+ )?${PLACE}|${PLACE} (?:that|which|shared|with|where|also|uses?)|also (?:process|handle|make|use|pack|run)\\w*|${MADE} (?:in|on) (?:a |an |the )?${PLACE})\\b`, "i");
+/** These name what they warn about, whatever food it is: "May contain mustard." */
+const NAMES_IT = /\bmay (?:also )?contain\b|^contains\b/i;
+/** "Does not contain wheat, soy or eggs" in the shop's own words. It's no warning, unless the same sentence hedges. */
+const ABSENT = /\b(?:(?:does|do) ?(?:not|n't) contain|contains? no|made (?:without|with no)|free (?:from|of))\b/i;
+const HEDGED = new RegExp(`\\b(?:may|might|could|can|cannot|but|however|except|although|though|unless|traces?|contact|guarantee|promise|ensure|certif\\w+|none|never|uses?|used|also|not (?!contain)|(?!don|doesn)\\w+n't|contains?(?! no| any)(?<!(?:not|n't) contain)|with (?!no\\b)|${PLACE})\\b`, "i");
+const ONE_LIST = /\bingredients?\s*:\s*(.+)$/i;
 
 /**
  * The label, plus every warning anywhere else on the page. A page can keep "Made on equipment that also
  * processes milk" far from the list, and nobody has the pack in hand yet when we suggest a product.
- * It can pick up a neighbor's warning too. That only ever flags more.
+ * It can pick up a neighbor's warning too. That only ever flags more. Two different lists on one page
+ * could be two flavors, so there's no suggestion.
  */
 export function wholePage(markdown: string): string | null {
   const label = labelOn(markdown);
   if (!label) return null;
-  const sentences = words(tidy(markdown.slice(0, 400_000))).flatMap((line) => line.split(/(?<=[.!?]["\u201d]?)\s+/));
-  const more = new Set(sentences.filter((s) => SHARED.test(s) && !label.includes(s) && MAJOR.some((food) => findIn(s, food).length > 0)));
-  const all = [label, ...more].join("\n");
+  const lines = words(tidy(markdown.slice(0, 400_000)));
+  const same = plain(label);
+  const lists = lines.flatMap((line, i) => (HEADING.test(line.slice(0, LIMITS.label + 40)) ? [HEADING.exec(line)?.[1]?.trim() || (lines[i + 1] ?? "")] : [ONE_LIST.exec(line)?.[1] ?? ""]));
+  if (lists.some((l) => isList(l) && !FOLDED.test(l) && !same.includes(plain(l).trim()))) return null;
+
+  const more = new Set<string>();
+  for (const [i, line] of lines.entries()) {
+    if (WARNING_TITLE.test(line)) {
+      const under = lines.slice(i + 1, i + 12);
+      const end = under.findIndex((l) => !namesFood(l));
+      const foods = under.slice(0, end === -1 ? under.length : end);
+      if (foods.length > 0) more.add(`${line.replace(/\s*:$/, "")}: ${foods.join(", ")}`);
+      continue;
+    }
+    for (const said of line.split(/(?<=[.!?]["\u201d]?)\s+/)) {
+      // "Packaging may contain additional information" isn't about food.
+      if (/\bmay contain (?:more|additional)\b/i.test(said) && !MAJOR.some((food) => findIn(said, food).length > 0)) continue;
+      if (ABSENT.test(said) && !HEDGED.test(said.replace(/\u2019/g, "'"))) continue;
+      if (said.length <= 400 && (NAMES_IT.test(said) || (SHARED.test(said) && MAJOR.some((food) => findIn(said, food).length > 0)))) more.add(said);
+    }
+  }
+  const all = [label, ...[...more].filter((s) => !label.includes(s))].join("\n");
   return all.length <= LIMITS.label ? all : null;
 }
 
@@ -118,13 +148,21 @@ const shelfOf = (food: string) => {
 };
 const names = (page: string, word: string) => page.includes(` ${word} `) || page.includes(` ${word}s `) || (word.endsWith("s") && page.includes(` ${word.slice(0, -1)} `));
 
+/** The same kind of food, by any of its names: "Panko" for breadcrumbs. */
+export const isKind = (kind: string, product: string) => shelfOf(kind).some((w) => names(plain(product), w));
+
 /** Articles, cases for restaurants, and shops abroad: nothing there can be bought for tonight. */
 const NOT_FOR_TONIGHT = /\?$|\b(?:recipes?|best|taste test|reviews?|how to|vs|per case|case of|\d+ ?pcs|\d+ ?kg)\b/i;
 const ABROAD = /\.(?:uk|au|nz|ie|ca|in|sg|za|eu)$/i;
 
+/** Other food with this one in its name: peanut butter isn't butter, and crusted shrimp isn't breadcrumbs. */
+const ANOTHER_FOOD = /\b(?:peanut|almond|cashew|nut|seed|sunflower|apple|cookie|body|shea|cocoa) butter\b|\bbutter (?:chicken|beans?|lettuce|crackers?|cookies?|popcorn)\b|\b(?:crusted|breaded|coated|flavou?red)\b/;
+
 /** A US shop's or maker's page about this kind of food, whatever the brand. */
 export const isAbout = (kind: string, { title, url }: Pick<Page, "title" | "url">) => {
   const about = plain(`${title} ${url}`);
+  const other = ANOTHER_FOOD.exec(plain(title))?.[0];
+  if (other && !plain(kind).includes(other)) return false;
   return !NOT_FOR_TONIGHT.test(title.trim()) && !names(about, "recipe") && !ABROAD.test(URL.parse(url)?.hostname ?? "") && shelfOf(kind).some((w) => names(about, w));
 };
 

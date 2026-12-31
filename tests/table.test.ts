@@ -46,7 +46,7 @@ describe("a swap", () => {
     await t.mutation(api.dishes.say, { hostKey: k.hostKey, sentence: "I swapped the breadcrumbs for Harvest crumbs" });
     expect((await card()).dishes.find((d) => d.name === "Green beans")!.answer?.expired).toBe(true);
     const crumbs = (await dish("Green beans")).ingredients.find((i) => i.name === "Harvest crumbs")!;
-    expect(crumbs).toMatchObject({ text: null, previousText: "wheat flour, water, yeast, salt" });
+    expect(crumbs).toMatchObject({ text: null, previousText: "rice flour, water, yeast, salt" });
     await t.mutation(api.dishes.readLabel, {
       hostKey: k.hostKey, ingredientId: crumbs.id, swaps: crumbs.swaps, text: "enriched wheat flour, sesame seeds, whey (milk), salt",
     });
@@ -87,7 +87,7 @@ describe("a swap", () => {
     for (const product of ["Brand A", "Brand B"]) await t.mutation(api.dishes.swap, { hostKey: k.hostKey, ingredientIds: [crumbs.id], product });
     await t.mutation(api.dishes.undoSwap, { hostKey: k.hostKey, ingredientId: crumbs.id });
     const beans = await dish("Green beans");
-    expect(beans.ingredients[0]).toMatchObject({ name: "breadcrumbs", text: "wheat flour, water, yeast, salt" });
+    expect(beans.ingredients[0]).toMatchObject({ name: "breadcrumbs", text: "rice flour, water, yeast, salt" });
     expect(beans.onHold).toBe(false);
     expect(beans.answers.every((a) => !a.expired)).toBe(true);
     await expect(t.mutation(api.dishes.undoSwap, { hostKey: k.hostKey, ingredientId: crumbs.id })).rejects.toThrow("already been read");

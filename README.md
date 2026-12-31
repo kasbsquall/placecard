@@ -6,7 +6,7 @@ You swapped the breadcrumbs. Maya's answer just expired.
 
 Placecard is a live table for dinners with food allergies. Guests say what they can't eat. The cook adds dishes and reads labels. Each answer quotes the exact words that caused it.
 
-When an ingredient changes, every answer for that dish expires on every guest's phone. The dish stays on hold until someone reads the new label.
+When an ingredient changes, every answer for that dish expires on every guest's phone, even with the card closed. The dish stays on hold until someone reads the new label. If the new label names something, Placecard looks for a product that names nothing for anyone at the table.
 
 ## Why a swap matters
 
@@ -16,13 +16,16 @@ On 696 labels of nine kinds of product, our rules find 746 of the 766 allergens 
 
 These are pairs of labels, not shopping trips. Open Food Facts works out part of its allergen lists from the same text, so this isn't an independent lab test. The numbers are checked by `npm test` (`tests/labels.test.ts`).
 
-A separate AI reviewer also wrote 775 cases in three rounds to break the rules, such as "severe peanut allergy" typed by a guest or a warning split over two lines. Each round was new to the rules when it ran. The last one had 107 lines worded like US labels, and all 107 were flagged, along with 36 of 40 guest phrases. The rules were then fixed, and `tests/cases.test.ts` keeps every case. One is still missed, the misspelling "penuts", and 17 of 137 lookalikes are flagged to be careful.
+A separate AI reviewer also wrote 775 cases in three rounds to break the rules, such as "severe peanut allergy" typed by a guest or a warning split over two lines. Each round was new to the rules when it ran. The last one had 107 lines worded like US labels, and all 107 were flagged, along with 36 of 40 guest phrases. The rules were then fixed, and `tests/cases.test.ts` keeps every case. One is still missed, the misspelling "penuts", and 15 of 137 lookalikes are flagged to be careful. Another 166 cases, against questions, suggestions and spoken changes, are in `tests/ask.test.ts` and `tests/finds.test.ts`.
 
 ## How it works
 
 - Every dish has a `version`, and every answer stores the version it was written for. A swap raises the dish's version, so the old answers stop counting in the same transaction.
 - `convex/lib/reading.ts` decides, with no AI. It looks for the words of the nine major US allergens, plus anything else a guest types, and returns the quote and its position on the label.
-- The cook can say it instead of typing. `convex/assemblyai.ts` sends the clip to AssemblyAI with the table's ingredients as expected words, then the text goes through the same rules. Placecard doesn't store the recording.
+- The cook can say it instead of typing. `src/lib/listen.ts` streams the microphone to AssemblyAI while the cook works, for three minutes at most, with a one-use token from `convex/assemblyai.ts`. The names on the table and its ingredients go along as expected words. The text goes through the same rules as typing. Questions like "Can Maya have the salad?" are answered from the live table by `src/lib/ask.ts` and read out loud. Placecard doesn't store the sound.
+- Scanning a pack as it's opened (`openPack` in `convex/dishes.ts`) compares its label with the one on the table. If they differ, that is a swap, and nobody had to remember to say it.
+- "Find one for this table" (`convex/finds.ts`) runs two Firecrawl searches, reads up to 16 product pages and checks each label for every guest. A warning anywhere on the page counts. In `eval/find.json`, 11 of 32 labels name nothing for the sample's five guests, on 4 of 8 ingredients.
+- A guest can ask to be warned with the card closed. `convex/phones.ts` queues one web push per phone, and only for a phone that hasn't already shown the news. It says a dish changed and never names a food on the lock screen.
 - A swap that names its product ("for Progresso Italian Style") schedules a Firecrawl search in the same transaction. `convex/lib/webLabel.ts` copies the ingredient list from the page, with no AI, and refuses one that was cut short, lost its spaces, or belongs to another variant such as gluten free. A first run over 12 branded products brought a label for 10, and a second list, written after we fixed what the first one showed, brought 9 of 12 (`eval/search.ts`, `eval/search-first.json`, `eval/search-second.json`). It shows up on the table as a suggestion. The dish stays on hold until the cook confirms it matches the pack.
 - The cook can paste a recipe link. `convex/firecrawl.ts` opens the page with Firecrawl and copies its ingredient list for the cook to check. When a page has no recipe data, Firecrawl extracts the list, and every line has to be on the page word for word. Every ingredient still needs its own label.
 - A label can come from its barcode, by camera or by typing the digits. `convex/barcodes.ts` looks it up in Open Food Facts and keeps it a week. The cook compares it with the pack before it counts.
@@ -48,7 +51,7 @@ npm run dev
 
 `npx convex dev` writes the local addresses to `.env.local`. Run the tests with `npm test`.
 
-Voice needs an AssemblyAI key: `npx convex env set ASSEMBLYAI_API_KEY`. Without it, typing still works. Recipe links work without a key, within Firecrawl's daily limit. Set `FIRECRAWL_API_KEY` for more.
+Voice needs an AssemblyAI key: `npx convex env set ASSEMBLYAI_API_KEY`. Without it, typing still works. Recipe links work without a key, within Firecrawl's daily limit. Set `FIRECRAWL_API_KEY` for more. Warnings for closed phones need a VAPID key pair (`npx web-push generate-vapid-keys`): see `.env.example`.
 
 `npm run deploy` puts the backend and the site on Convex.
 

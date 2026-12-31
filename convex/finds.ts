@@ -49,6 +49,10 @@ export const start = mutation({
 /** The labels found so far, read live for the guests at this table now. Whoever sits down later is counted too. */
 export const of = query({
   args: { hostKey: v.string(), ingredientId: v.id("ingredients") },
+  returns: v.union(v.null(), v.object({
+    kind: v.string(), done: v.boolean(), pages: v.number(), guests: v.number(),
+    options: v.array(v.object({ name: v.string(), url: v.string(), text: v.string(), flagged: v.array(v.object({ name: v.string(), hits: v.array(v.object({ avoid: v.string(), quote: v.string() })) })) })),
+  })),
   handler: async (ctx, args) => {
     const dinner = await dinnerByHost(ctx, args.hostKey);
     const ingredient = dinner && (await ctx.db.get("ingredients", args.ingredientId));

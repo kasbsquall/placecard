@@ -4,6 +4,7 @@ import { mutation, type MutationCtx } from "./_generated/server";
 import { answerDish, onTable, swapIngredients } from "./lib/answers";
 import { parseSwap } from "./lib/swapSentence";
 import { clean, dishesOf, LIMITS, requireHost } from "./lib/table";
+import { isKind } from "./lib/webLabel";
 import { limitEdit, limits } from "./limits";
 
 /** One ingredient is settled. Once nothing is waiting, the dish gets new answers in the same transaction. */
@@ -112,6 +113,36 @@ export const say = mutation({
     const [ingredientId] = parsed.ids;
     await swapIngredients(ctx, dinner, [ingredientId], parsed.product ?? undefined);
     return { kind: "swapped" as const, ingredientId };
+  },
+});
+
+/**
+ * A pack is being opened. If its label isn't the one on the table, that is a swap, whether or not
+ * anyone thought to say so. The dish waits until the cook has compared the label with the pack.
+ */
+export const openPack = mutation({
+  args: { hostKey: v.string(), code: v.string(), ingredientId: v.optional(v.id("ingredients")) },
+  returns: v.union(
+    v.object({ kind: v.union(v.literal("same"), v.literal("swapped")), ingredientId: v.id("ingredients") }),
+    v.object({ kind: v.literal("which"), ingredientIds: v.array(v.id("ingredients")) }),
+  ),
+  handler: async (ctx, args) => {
+    const dinner = await requireHost(ctx, args.hostKey);
+    await limits.limit(ctx, "swap", { key: dinner._id, throws: true });
+    const pack = await ctx.db.query("products").withIndex("by_code", (q) => q.eq("code", args.code)).unique();
+    if (!pack) throw new ConvexError("Scan that pack again.");
+    let ingredient: Doc<"ingredients"> | undefined;
+    if (args.ingredientId) ({ ingredient } = await onTable(ctx, dinner, args.ingredientId));
+    else {
+      const all = await ctx.db.query("ingredients").withIndex("by_dinnerId", (q) => q.eq("dinnerId", dinner._id)).take(LIMITS.dishes * LIMITS.ingredients);
+      const alike = all.filter((i) => isKind(i.kind ?? i.name, pack.name));
+      if (alike.length !== 1) return { kind: "which" as const, ingredientIds: (alike.length > 0 ? alike : all).map((i) => i._id) };
+      ingredient = alike[0];
+    }
+    const known = ingredient.text ?? (ingredient.lookup?.state === "found" ? ingredient.lookup.text : undefined);
+    if (known?.trim() === pack.text.trim()) return { kind: ingredient.text === undefined ? "swapped" as const : "same" as const, ingredientId: ingredient._id };
+    await swapIngredients(ctx, dinner, [ingredient._id], pack.name.slice(0, LIMITS.name), { title: pack.name, url: `https://world.openfoodfacts.org/product/${pack.code}`, text: pack.text });
+    return { kind: "swapped" as const, ingredientId: ingredient._id };
   },
 });
 

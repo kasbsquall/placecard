@@ -12,17 +12,17 @@ import { GuestCard } from "../components/GuestCard";
 import { Invite } from "../components/Invite";
 import { Note } from "../components/Note";
 import { ReadLabel } from "../components/ReadLabel";
+import { ScanPack } from "../components/ScanPack";
 import { Sheet } from "../components/Sheet";
 import { fullLink, path } from "../lib/links";
 import { useOffline } from "../lib/offline";
-import { useSeen } from "../lib/seen";
 import { useMuted } from "../lib/sound";
 import { count, explain, sawIt } from "../lib/talk";
 import { useTitle } from "../lib/title";
 import type { CardView, Guest, Table } from "../lib/types";
 import { Gone, Laying } from "./States";
 
-type Open = { kind: "dish"; id: Id<"dishes"> } | { kind: "label"; id: Id<"ingredients"> } | { kind: "find"; id: Id<"ingredients"> } | { kind: "add" } | { kind: "invite" } | null;
+type Open = { kind: "dish"; id: Id<"dishes"> } | { kind: "label"; id: Id<"ingredients"> } | { kind: "find"; id: Id<"ingredients"> } | { kind: "add" } | { kind: "scan" } | { kind: "invite" } | null;
 
 /** A guest's card as the cook sees it, from the table's own live data. */
 const cardOf = (table: Table, guest: Guest): CardView => ({
@@ -50,10 +50,9 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
   const beside = useRef<HTMLElement>(null);
 
   const chosen = table?.guests.find((g) => g.id === only);
-  // Only the sample carries a guest's key: that guest's card is live beside the table, standing in for their phone.
+  // Only the sample carries a guest's key. Their card is shown live beside the table, but it never counts as seen: only the card itself, opened, does.
   const live = !!card && (!chosen || chosen.id === table?.guests[0]?.id);
   useTitle(table?.title);
-  useSeen(live ? guestKey : undefined, card, offline, true);
 
   if (table === undefined) return <Laying />;
   if (table === null) return <Gone />;
@@ -113,7 +112,7 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
 
         <div className="dishes">
           {table.dishes.slice(0, 4).map((d, i) => <Dish key={d.id} dish={d} guests={table.guests} only={guest?.id} index={i} onOpen={() => setOpen({ kind: "dish", id: d.id })} />)}
-          <Note table={table} hostKey={hostKey} onRead={(id) => setOpen({ kind: "label", id })} onAdd={() => setOpen({ kind: "add" })} onFind={find}
+          <Note table={table} hostKey={hostKey} onRead={(id) => setOpen({ kind: "label", id })} onAdd={() => setOpen({ kind: "add" })} onFind={find} onScan={() => setOpen({ kind: "scan" })}
             onCard={guestKey ? () => beside.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }) : undefined} />
           {table.dishes.slice(4).map((d, i) => <Dish key={d.id} dish={d} guests={table.guests} only={guest?.id} index={i + 4} onOpen={() => setOpen({ kind: "dish", id: d.id })} />)}
         </div>
@@ -129,7 +128,7 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
       <aside className="beside" ref={beside}>
         {guestKey && live && card ? (
           <>
-            <p className="beside-line"><DeviceMobileIcon weight="light" size={20} aria-hidden /> What {card.name}'s phone shows right now. <a href={path.card(guestKey)} target="_blank" rel="noreferrer">Open it</a></p>
+            <p className="beside-line"><DeviceMobileIcon weight="light" size={20} aria-hidden /> {card.name}'s card, live. <a href={path.card(guestKey)} target="_blank" rel="noreferrer">Open it as {card.name}</a></p>
             <GuestCard card={card} offline={offline} />
           </>
         ) : guest ? (
@@ -146,6 +145,7 @@ export function TablePage({ hostKey, guestKey }: { hostKey: string; guestKey?: s
       </aside>
 
       {open?.kind === "add" && <Sheet title="Add a dish" onClose={close}><AddDish hostKey={hostKey} onDone={close} /></Sheet>}
+      {open?.kind === "scan" && <Sheet title="Scan a pack as you open it" onClose={close}><ScanPack table={table} hostKey={hostKey} onSwapped={(id) => setOpen({ kind: "label", id })} /></Sheet>}
       {open?.kind === "invite" && <Sheet title={table.sample ? "Take a seat at this table" : "Invite a guest"} onClose={close}><Invite link={invite} /></Sheet>}
       {dish && ingredient && (
         <Sheet key={`${ingredient.id}:${ingredient.swaps}`} title={`Label for the ${ingredient.name}`} onClose={close} wide>

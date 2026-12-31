@@ -35,7 +35,7 @@ export const LOOKALIKES: Partial<Record<Major, string[]>> = {
   sesame: [free("sesame")],
   milk: [free("(?:dairy|milk)"), "non dairy", "(?:cocoa|cacao|shea|pumpkin seed|peanut|almond|cashew|hazelnut|pistachio|nut|apple|sunflower(?: seed)?|vegan) butter", "(?:coconut|almond|cashew|oat|soy) (?:yogurt|yoghurt|cheese|creamer|whipped cream|ice cream)", "vegan (?:cheese|cream)", "(?:coconut|almond|oat|rice|soy|cashew|hemp|macadamia|pea|vegan) milk(?! chocolate)", "coconut cream", "cream of coconut", "milk thistle", "cream of tartar", "butter ?(?:beans?|lettuce)"],
   "tree nuts": [free("(?:tree ?)?nut"), "walnut creek", "tiger nuts?", "water chestnuts?", "(?:monkey|beer|soy) nuts?"],
-  wheat: [free("(?:gluten|wheat)"), "(?:rice|almond|corn|coconut|chickpea|tapioca|potato|oat|cassava|sorghum|millet|buckwheat|soy|mustard|quinoa|teff|lentil|pea|lupin|lupine) flour", "(?:rice|glass|corn|chickpea|lentil|sweet potato) (?:noodles?|pasta|crackers?)"],
+  wheat: [free("(?:gluten|wheat)"), "(?:rice|rye|barley|almond|corn|coconut|chickpea|tapioca|potato|oat|cassava|sorghum|millet|buckwheat|soy|mustard|quinoa|teff|lentil|pea|lupin|lupine) flour", "(?:rice|glass|corn|chickpea|lentil|sweet potato) (?:noodles?|pasta|crackers?)"],
   fish: ["vegan worcestershire", "goldfish"],
 };
 

@@ -3,6 +3,7 @@ import { internal } from "./_generated/api";
 import { action, internalQuery } from "./_generated/server";
 import { report } from "./lib/report";
 import { LIMITS } from "./lib/table";
+import { productName } from "./lib/webLabel";
 
 const TOKEN = "https://token.assemblyai.com/v1/token";
 const STREAM = "wss://streaming.assemblyai.com/v3/ws";
@@ -63,7 +64,7 @@ export const expectedWords = internalQuery({
       .take(LIMITS.dishes * LIMITS.ingredients);
     const guests = await ctx.db.query("guests").withIndex("by_dinnerId", (q) => q.eq("dinnerId", dinnerId)).take(LIMITS.guests);
     const products = await ctx.db.query("webLabels").withIndex("by_fetchedAt").order("desc").take(25);
-    const words = [...guests.map((g) => g.name), ...ingredients.map((i) => i.name).slice(0, 60), ...products.map((p) => p.search.replace(/\b[a-z]/g, (c) => c.toUpperCase()))];
+    const words = [...guests.map((g) => g.name), ...ingredients.map((i) => i.name).slice(0, 60), ...products.map((p) => productName(p.title, p.url))];
     return [...new Set(words)].filter((w) => w.length <= 50).slice(0, 95);
   },
 });

@@ -112,20 +112,6 @@ describe("ringing a closed phone", () => {
     expect(await queued(t)).toBeGreaterThan(0);
   });
 
-  test("a card shown beside the table doesn't count for a guest whose phone asked", async () => {
-    const { t, k, dish } = await sample();
-    const seen = async () => (await dish()).answers.filter((a) => a.seen).length;
-    const { id } = await dish();
-    await t.mutation(api.guests.seen, { guestKey: k.guestKey, beside: true, dishes: [{ id, version: 1 }] });
-    expect(await seen()).toBe(1);
-    await t.mutation(api.phones.add, { guestKey: k.guestKey, ...phone });
-    await t.mutation(api.dishes.say, { hostKey: k.hostKey, sentence: "I swapped the breadcrumbs" });
-    await t.mutation(api.guests.seen, { guestKey: k.guestKey, beside: true, dishes: [{ id, version: 2 }] });
-    expect(await seen()).toBe(0);
-    await t.mutation(api.guests.seen, { guestKey: k.guestKey, dishes: [{ id, version: 2 }] });
-    expect(await seen()).toBe(1);
-  });
-
   test("an open card that already shows the news isn't rung", async () => {
     const { t, k, dish } = await sample();
     await t.mutation(api.phones.add, { guestKey: k.guestKey, ...phone });
@@ -153,6 +139,8 @@ describe("what a page says it leaves out", () => {
     ["free from soy, wheat flour, salt", "wheat"], ["Free from gluten. Contains milk.", "milk"], ["free from nuts but may contain sesame", "sesame"],
     ["Free from soybean and its derivatives, milk powder", "milk"], ["rice flour, chips free from soy, milk, salt", "milk"], ["Free from soy and wheat flour", "wheat"],
     ["free of artificial colors, milk", "milk"], ["free from egg whites", "eggs"], ["Free from gluten, contains fish", "fish"], ["not free from milk protein", "milk"],
+    ["Rice, salt. We cannot guarantee our products are free from peanuts.", "peanuts"], ["Rice, salt. Not all varieties are free from milk.", "milk"], ["Warning: none of our baked goods are free from eggs.", "eggs"],
+    ["Not produced in a facility free from tree nuts.", "tree nuts"], ["Free from gluten, milk and soy are used in this kitchen", "milk"], ["Rice flour, chocolate chips\nfree from soy, milk, salt.", "milk"], ["Free from wheat, eggs*, milk* *may contain traces", "milk"],
   ])("anything past the claim still counts: %s", (text, food) => expect(findIn(text, food).length).toBeGreaterThan(0));
 });
 
@@ -179,4 +167,59 @@ test("names the product without the shop", () => {
   expect(isAbout("parmesan", { title: "The Best Dairy-Free Parmesan Cheese (Taste Test)", url: "https://a.example/p" })).toBe(false);
   expect(isAbout("breadcrumbs", { title: "Panko, 8 oz", url: "https://a.example/p" })).toBe(true);
   expect(isAbout("breadcrumbs", { title: "How to make panko: a recipe", url: "https://a.example/p" })).toBe(false);
+});
+
+describe("a warning anywhere on the page", () => {
+  const list = "## Ingredients\n\nRice Flour, Cane Sugar, Palm Oil, Sea Salt.\n\n";
+  const far = `# Crisps\n\n${list}${"Shop more snacks\n\n".repeat(130)}`;
+  test.each([
+    ["Our chips are made in facilities that also process peanuts and milk.", "peanuts"], ["Heads up: we use shared production lines with wheat.", "wheat"], ["Runs on the same production line as our peanut bars.", "peanuts"],
+    ["Packaged in a plant that also handles sesame.", "sesame"], ["Baked in a bakery that also uses eggs.", "eggs"], ["This product may have come into contact with peanuts.", "peanuts"], ["Not suitable for people with a milk allergy.", "milk"],
+    ["We cannot guarantee that our products are free from tree nuts.", "tree nuts"], ["Contains: Milk, Soy.", "soy"], ["May contain:\n\n- Milk\n\n- Peanuts", "peanuts"], ["May contain mustard.", "mustard"], ["Could have trace amounts of milk.", "milk"],
+  ])("%s", (warning, food) => expect(findIn(wholePage(`${far}${warning}\n`)!, food).length).toBeGreaterThan(0));
+  test.each([
+    "Behold the country's most allergy-friendly panko breadcrumbs ever.", "This product does not contain any ingredients derived from wheat, soy, eggs, milk, tree nuts, or peanuts.", "Our Dedicated Bakehouse is free from top allergens including wheat, dairy, tree nuts.",
+    "Our pie shell is allergy friendly and does not contain any of the top eight allergens (milk, eggs, wheat, fish) or corn.", "Allergy Friendly and made without milk, eggs, peanuts, tree nuts, soy, wheat, sesame and fish",
+  ])("isn't a warning: %s", (claim) => expect(["wheat", "milk", "eggs", "tree nuts"].flatMap((food) => findIn(wholePage(`${far}${claim}\n`)!, food))).toEqual([]));
+  test.each([
+    ["Allergy note: made without milk but on equipment that also runs milk.", "milk"], ["Contains no milk. Produced in a facility with milk.", "milk"], ["Free from milk, although our kitchen uses butter.", "milk"], ["Allergens: does not contain wheat, may contain milk.", "milk"],
+    ["Not certified free from milk allergens.", "milk"], ["We can't say our cookies are made without milk, says our allergy team.", "milk"], ["Allergy advice: made without wheat, contains milk.", "milk"],
+  ])("still is: %s", (warning, food) => expect(findIn(wholePage(`${far}${warning}\n`)!, food).length).toBeGreaterThan(0));
+  test("a heading that says only Warnings keeps what's under it", () => {
+    expect(findIn(wholePage(`# Dough\n\n${list}Warnings\n\nOur bakery also handles almonds, pecans and milk.\n`)!, "milk").length).toBeGreaterThan(0);
+  });
+  test.each([
+    ["the last line looks unfinished", "# Bar\n\nIngredients: Rice Flour, Cane Sugar, Organic Whole\nMilk Powder\n\nNutrition Facts\n"],
+    ["two flavors share a page", "# Crisps\n\nIngredients: Rice Flour, Palm Oil, Salt.\n\nCheddar\n\nIngredients: Rice Flour, Cheddar Cheese, Salt.\n"],
+  ])("suggests nothing when %s", (_, page) => expect(wholePage(page)).toBeNull());
+  test.each([["butter", "Peanut Butter Creamy"], ["butter", "Butter Chicken Sauce"], ["breadcrumbs", "Panko Crusted Shrimp"]])("%s isn't %s", (kind, title) => expect(isAbout(kind, { title, url: "https://a.example/p" })).toBe(false));
+});
+
+describe("opening a pack", () => {
+  const pack = (text: string, code: string, name = "Vigo Italian style bread crumbs") => ({ code, name, text, updatedAt: 1, fetchedAt: Date.now() });
+  test("another label expires the answers and waits for the cook to compare it", async () => {
+    const { t, k, dish } = await sample();
+    await t.run((ctx) => ctx.db.insert("products", pack("wheat flour, whey, salt", "0071072013618")));
+    expect(await t.mutation(api.dishes.openPack, { hostKey: k.hostKey, code: "0071072013618" })).toMatchObject({ kind: "swapped" });
+    const beans = await dish();
+    expect(beans.onHold).toBe(true);
+    expect(beans.answers.every((a) => a.expired)).toBe(true);
+    expect(beans.ingredients[0]).toMatchObject({ name: "Vigo Italian style bread crumbs", text: null, lookup: { state: "found", text: "wheat flour, whey, salt" } });
+    // Scanned twice, it's still one swap.
+    await t.mutation(api.dishes.openPack, { hostKey: k.hostKey, code: "0071072013618" });
+    expect((await dish()).ingredients[0].swaps).toBe(1);
+  });
+  test("the same label changes nothing", async () => {
+    const { t, k, dish } = await sample();
+    await t.run((ctx) => ctx.db.insert("products", pack("rice flour, water, yeast, salt", "0041387530209")));
+    expect(await t.mutation(api.dishes.openPack, { hostKey: k.hostKey, code: "0041387530209" })).toMatchObject({ kind: "same" });
+    expect((await dish()).onHold).toBe(false);
+  });
+  test("a pack that could be anything asks what it's for, and nobody else's table can open one", async () => {
+    const { t, k } = await sample();
+    await t.run((ctx) => ctx.db.insert("products", pack("corn, salt", "00929783", "Family size")));
+    const asked = await t.mutation(api.dishes.openPack, { hostKey: k.hostKey, code: "00929783" });
+    expect(asked.kind).toBe("which");
+    await expect(t.mutation(api.dishes.openPack, { hostKey: "nobody", code: "00929783" })).rejects.toThrow();
+  });
 });

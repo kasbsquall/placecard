@@ -8,7 +8,7 @@ import { explain } from "../lib/talk";
 type Found = FunctionReturnType<typeof api.barcodes.find>;
 
 /** Finds the label from the pack's barcode, by camera or by typing the digits. */
-export function Barcode({ hostKey, onLook, onFound }: { hostKey: string; onLook: (looking: boolean) => void; onFound: (label: Found) => void }) {
+export function Barcode({ hostKey, label = "Or use the barcode", go = "Find this label", onLook, onFound }: { hostKey: string; label?: string; go?: string; onLook: (looking: boolean) => void; onFound: (label: Found) => void }) {
   const find = useAction(api.barcodes.find);
   const [digits, setDigits] = useState("");
   const [scanning, setScanning] = useState(false);
@@ -32,7 +32,7 @@ export function Barcode({ hostKey, onLook, onFound }: { hostKey: string; onLook:
 
   return (
     <form className="barcode" onSubmit={(e) => { e.preventDefault(); void look(digits); }}>
-      <label className="field" htmlFor="barcode">Or use the barcode</label>
+      <label className="field" htmlFor="barcode">{label}</label>
       {scanning && <Scanner onRead={look} onRefused={() => { setScanning(false); setError("We can't use the camera. Type the digits under the bars instead."); }} />}
       <div className="barcode-row">
         <input id="barcode" value={digits} onChange={(e) => setDigits(e.target.value)} inputMode="numeric" autoComplete="off" maxLength={20} placeholder="Digits under the bars" />
@@ -42,7 +42,7 @@ export function Barcode({ hostKey, onLook, onFound }: { hostKey: string; onLook:
           </button>
         )}
       </div>
-      <button type="submit" className="text-button" disabled={busy || !digits.trim()}><BarcodeIcon weight="light" size={20} aria-hidden /> {busy ? "Looking it up…" : "Find this label"}</button>
+      <button type="submit" className="text-button" disabled={busy || !digits.trim()}><BarcodeIcon weight="light" size={20} aria-hidden /> {busy ? "Looking it up…" : go}</button>
       {error && <p className="error" role="alert">{error}</p>}
     </form>
   );
